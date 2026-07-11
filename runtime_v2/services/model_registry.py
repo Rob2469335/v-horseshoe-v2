@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
-from typing import Tuple
+from typing import Tuple, Optional
+from runtime_v2.core.config import BudgetState
 
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
 
@@ -14,7 +15,6 @@ AGENT_MODELS: dict[str, Tuple[str, str]] = {
     "reviewer": ("danielsheep/Qwen3-Coder-30B-A3B-Instruct-1M-Unsloth:UD-IQ3_XXS", "ollama"),
     "debugger": ("danielsheep/Qwen3-Coder-30B-A3B-Instruct-1M-Unsloth:UD-IQ3_XXS", "ollama"),
 }
-
 
 CONFIG_FILE = Path(__file__).parent.parent.parent / "config" / "agent_models.json"
 
@@ -44,11 +44,35 @@ def update_model_mapping(new_mapping: dict[str, str]):
             AGENT_MODELS[agent_id] = (model_name, "ollama")
     save_overrides()
 
-def get_model(agent_id: str) -> Tuple[str, str]:
-    return AGENT_MODELS.get(agent_id, ("qwen3:8b-q4_K_M", "ollama"))
+def get_model(agent_id: str, budget: Optional[BudgetState] = None) -> Tuple[str, str]:
+    """Get model for agent, respecting budget pinning if provided."""
+    model, backend = AGENT_MODELS.get(agent_id, ("qwen3:8b-q4_K_M", "ollama"))
+    if budget and budget.pinned_model:
+        return budget.pinned_model, backend
+    return model, backend
 
+def pin_model_for_request(budget: BudgetState, model: str) -> None:
+    """Pin a model for the duration of a request."""
+    budget.pin_model(model)
 
+def record_model_used(budget: BudgetState, model: str) -> None:
+    """Record that a model was used in this request."""
+    if budget.pinned_model is None:
+        budget.pin_model(model)
+    if model not in budget.models_used:
+        budget.models_used.append(model)
 
+def try_fallback_model(budget: BudgetState, fallback_model: str, reason: str) -> Tuple[str, str]:
+    """Try to use a fallback model. Returns (model, backend) or raises if not allowed."""
+    if budget.fallback_used:
+        raise RuntimeError(f"Fallback already used: {budget.fallback_reason}")
+    can_use, limit = budget.can_use_model(fallback_model)
+    if not can_use:
+        raise RuntimeError(f"Cannot use fallback model: {limit}")
+    budget.fallback_used = True
+    budget.fallback_reason = reason
+    budget.pin_model(fallback_model)
+    return fallback_model, "ollama"
 
 PREDICTIVE_TOPOLOGY: dict[str, str] = {
     "coordinator": "planner",
@@ -61,11 +85,9 @@ PREDICTIVE_TOPOLOGY: dict[str, str] = {
     "debugger": "tool-runner",
 }
 
-def get_predicted_next_model(current_agent_id: str) -> str:
+def get_predicted_next_model(current_agent_id: str, budget: Optional[BudgetState] = None) -> str:
     next_agent = PREDICTIVE_TOPOLOGY.get(current_agent_id)
     if not next_agent:
         return ""
-    model, backend = get_model(next_agent)
+    model, backend = get_model(next_agent, budget)
     return model if backend == "ollama" else ""
-
-

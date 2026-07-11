@@ -1,9 +1,12 @@
 """Routes tool calls to MCP handlers."""
 import logging
 from pathlib import Path
+from typing import Optional
+
+import os
+from runtime_v2.core.config import BudgetState
 
 log = logging.getLogger(__name__)
-import os
 _ROOT = Path(os.getenv("ZENITH_PROJECT_ROOT", Path(__file__).resolve().parent.parent.parent))
 
 _mcp_manager = None
@@ -15,7 +18,39 @@ async def get_mcp_manager():
         await _mcp_manager.start()
     return _mcp_manager
 
-async def run(tool_name: str, payload: dict) -> dict:
+def _make_dedupe_key(tool_name: str, payload: dict) -> str:
+    if tool_name == "filesystem":
+        path = payload.get("path", "")
+        op = payload.get("operation", "")
+        return f"filesystem:{op}:{path}"
+    elif tool_name == "web_search":
+        query = payload.get("query", "")
+        return f"web_search:{query}"
+    elif tool_name == "semantic_search":
+        query = payload.get("query", "")
+        return f"semantic_search:{query}"
+    return f"{tool_name}:{str(sorted(payload.items()))[:200]}"
+
+def _truncate_result(obj, limit: int = 2000):
+    import json
+    result_str = json.dumps(obj, ensure_ascii=False)
+    if len(result_str) <= limit:
+        return obj
+    truncated = result_str[:limit] + "\n\n...[OUTPUT TRUNCATED]..."
+    try:
+        return json.loads(truncated)
+    except Exception:
+        return {"ok": True, "result": truncated, "truncated": True}
+
+async def run(tool_name: str, payload: dict, budget: Optional[BudgetState] = None) -> dict:
+    max_result_chars = budget.config.max_tool_result_chars if budget else 2000
+
+    if budget:
+        cached = budget.get_cached_tool_result(tool_name, payload)
+        if cached is not None:
+            log.info(f"Tool call deduplicated")
+            return {"ok": True, "result": cached, "deduplicated": True}
+
     try:
         if tool_name == "filesystem":
             from swarm_os.lib.mcp.filesystem import filesystem_handler
@@ -37,7 +72,8 @@ async def run(tool_name: str, payload: dict) -> dict:
             limit = int(payload.get("limit", 5))
             import asyncio
             text_result = await asyncio.to_thread(semantic_search, query, limit)
-            result = {"ok": True, "result": text_result}
+            _search_failed = text_result.startswith("Error:") or text_result.startswith("No relevant")
+            result = {"ok": not _search_failed, "result": text_result} if not _search_failed else {"ok": False, "error": text_result}
         elif tool_name == "remember":
             from runtime_v2.services.memory_core import remember_fact
             fact = payload.get("fact", "")
@@ -67,7 +103,6 @@ async def run(tool_name: str, payload: dict) -> dict:
             import asyncio
             try:
                 result = await asyncio.wait_for(LSPToolHandler().execute(payload), timeout=60.0)
-                # the result dict returned from LSPToolHandler has either {"result": ...} or {"error": ...}
                 if "error" in result:
                     result = {"ok": False, "error": result["error"]}
                 else:
@@ -106,19 +141,12 @@ async def run(tool_name: str, payload: dict) -> dict:
         else:
             return {"ok": False, "error": f"Unknown tool: {tool_name}"}
 
-        # Aggressive truncation for context window safety (traverse nested dicts)
-        def _truncate(obj, limit=5000):
-            if isinstance(obj, str):
-                return obj if len(obj) <= limit else obj[:limit] + "\n\n...[OUTPUT TRUNCATED]..."
-            elif isinstance(obj, dict):
-                return {k: _truncate(v, limit) for k, v in obj.items()}
-            elif isinstance(obj, list):
-                return [_truncate(v, limit) for v in obj]
-            return obj
-
         if isinstance(result, dict):
-            result = _truncate(result)
-            
+            result = _truncate_result(result, max_result_chars)
+
+        if budget and result.get("ok", False):
+            budget.cache_tool_result(tool_name, payload, result)
+
         return result
     except Exception as exc:
         log.exception("Tool %s failed", tool_name)
