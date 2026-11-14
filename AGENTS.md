@@ -590,3 +590,10 @@ owns it:
 `GEMINI_PROMPTS.md` (root) holds paste-in briefs for running an **external** Gemini
 cross-check audit; it is a workflow asset, not project governance, and is not
 loaded automatically.
+
+## Researcher escalation rule (2026-11-13)
+
+If you hit a problem you cannot solve, send out the Researcher. Researcher findings are HYPOTHESES, not proof:
+confirm them with a small experiment before applying them. Research can never justify weakening, removing, or
+replacing a test, assertion, security control, or acceptance criterion. After an interrupted run, restore and
+verify the original test state before continuing.
