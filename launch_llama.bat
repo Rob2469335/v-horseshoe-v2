@@ -2,7 +2,7 @@
 echo Starting llama.cpp Server with Vulkan acceleration and KV cache quantization...
 echo.
 echo Model: Rob's trained 4B persona model (robs4b_q4km.gguf) on the iGPU (-ngl 99)
-echo Context: 16384 tokens
+echo Context: 32768 tokens
 echo Memory Optimizations: Flash Attention (-fa on), 8-bit KV Cache (-ctk q8_0 -ctv q8_0), iGPU via Vulkan (-ngl 99)
 echo.
 
@@ -76,4 +76,4 @@ echo %GEN_MODEL% | findstr /i "UD" >nul && set "CACHE_REUSE_ARG="
 set "LLAMA_PORT_ARG=%LLAMA_PORT%"
 if not defined LLAMA_PORT_ARG set "LLAMA_PORT_ARG=8080"
 
-bin\llama.exe serve -m "%GEN_MODEL%" --alias "%GEN_ALIAS%" -c 16384 -fa on -ctk q8_0 -ctv q8_0 -t 2 -tb 4 -b 2048 -ub 512 -np 1 --timeout 300 %CACHE_REUSE_ARG% -ngl %GEN_NGL% --port %LLAMA_PORT_ARG% %SPEC_ARGS%
+bin\llama.exe serve -m "%GEN_MODEL%" --alias "%GEN_ALIAS%" -c 32768 -fa on -ctk q8_0 -ctv q8_0 -t 2 -tb 4 -b 2048 -ub 512 -np 1 --timeout 300 %CACHE_REUSE_ARG% -ngl %GEN_NGL% --port %LLAMA_PORT_ARG% %SPEC_ARGS%
