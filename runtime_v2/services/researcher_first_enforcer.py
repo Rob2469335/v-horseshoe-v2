@@ -71,9 +71,27 @@ class ResearcherFirstEnforcer:
         self.delegation_timeout = delegation_timeout
         self._active_delegations: dict[str, ResearcherDelegation] = {}
         self._ledger_lock = asyncio.Lock()
+        # RT-H1 (round 6): the ONLY session ids that may be recorded as
+        # research_occurred=true are real sessions confirmed by the session
+        # store. The enforcer never self-confirms: an LLM "delegate" decision
+        # is a decision, not a created session, so unconfirmed ids must be
+        # recorded honestly as decision_only/pending.
+        self._confirmed_researcher_sessions: set[str] = set()
 
         # Ensure ledger directory exists
         self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
+
+    def confirm_researcher_session(self, session_id: str) -> None:
+        """Record that the session store CONFIRMED a real Researcher session.
+
+        Callers that are integrated with the actual session store must invoke
+        this with the real session id before any ledger entry may legitimately
+        claim research_occurred=true for it. A id that is never confirmed can
+        only be recorded as delegation_pending/decision_only (honest false
+        shape) — never as completed research.
+        """
+        if session_id:
+            self._confirmed_researcher_sessions.add(session_id)
 
     def should_trigger(self, tool_name: str, result: dict, run_id: str) -> tuple[bool, str]:
         """Determine if a tool result triggers Researcher-first enforcement.
@@ -367,18 +385,26 @@ class ResearcherFirstEnforcer:
         """Record a ledger entry per the Level 2 schema.
 
         RT-H1 (honest ledger): the record shape depends on whether a real
-        Researcher session exists.
-          * researcher_session_id is truthy and not the literal "none" ->
-            research_occurred=true with the full research shape (started/
-            completed UTC, non-empty findings, cited session).
-          * otherwise (warn-only path, no delegation) -> research_occurred=false
-            with NO research fields, empty findings and empty repair_cites.
-            A repair without a Researcher must never fabricate a research cycle.
+        Researcher session exists AND was confirmed by the session store.
+          * researcher_session_id is a REAL session confirmed via
+            confirm_researcher_session() -> research_occurred=true with the
+            full research shape (started/completed UTC, non-empty findings,
+            cited session).
+          * otherwise (warn-only path, or an LLM "delegate" decision that
+            never created/confirmed a real session) -> research_occurred=false
+            with NO research fields, empty findings and empty repair_cites,
+            plus a delegation_pending/decision_only note when a decision-level
+            delegation id was supplied. A repair or decision without a real
+            confirmed Researcher session must never fabricate a research cycle.
         """
         import datetime
 
         now = datetime.datetime.utcnow().isoformat() + "Z"
-        research_occurred = bool(researcher_session_id) and researcher_session_id != "none"
+        research_occurred = (
+            bool(researcher_session_id)
+            and researcher_session_id != "none"
+            and researcher_session_id in self._confirmed_researcher_sessions
+        )
 
         record = {
             "id": f"rf-{run_id}-{uuid.uuid4().hex[:8]}",
@@ -408,6 +434,12 @@ class ResearcherFirstEnforcer:
             # Honest no-research shape: no timestamps, no fabricated findings.
             record["findings"] = []
             record["repair_cites"] = []
+            if researcher_session_id:
+                # The delegation path reached a decision-level id, but the
+                # session was never confirmed by the session store (no real
+                # session was created). Record the pending/decision-only state
+                # truthfully; never upgrade it to completed research (RT-H1).
+                record["delegation_note"] = "delegation_pending/decision_only"
 
         record.update({
             "repair_authorized": False,
