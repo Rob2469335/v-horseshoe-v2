@@ -31,11 +31,28 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "opencode-maint" / "capability_preflight"))
 import preflight  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "opencode-maint"))
+import research_gate.research_gate as rg  # noqa: E402
+
 REAL_REPO = preflight.REPO_ROOT
 EVIDENCE = REAL_REPO / ".opencode" / "evidence"
+
+GATE_KEY = "preflight-gate-test-key"
+
+
+@pytest.fixture(autouse=True)
+def _gate_key_fixture(monkeypatch):
+    """The research-gate chain is KEYED (RT round 10): the gate_chain probe and
+    the synthetic journals here run against the keyed verify_chain."""
+    monkeypatch.setenv(rg._GATE_KEY_ENV, GATE_KEY)
+    rg._set_gate_key(GATE_KEY)
+    yield
+    rg._set_gate_key(None)
 
 # --------------------------------------------------------------------------
 # helpers
@@ -291,10 +308,11 @@ def _valid_journal(tmp_repo: Path, mission: str) -> Path:
     The research-gate module (round-7) refuses any journal with PLAN+ activity
     that lacks MISSION_CREATED -> PREFLIGHTED -> PLAN. This matches the
     operator's preflight-first platform rule, so the fixture constructs the
-    full valid chain with correct per-record hashes."""
+    full valid chain. Since round 10 the chain is KEYED (SWARM_GATE_KEY
+    HMAC), so the record hashes are computed with the gate module's keyed
+    hash exactly like a real journal."""
     journal = tmp_repo / ".opencode" / "evidence" / mission / "gate" / "journal.jsonl"
     journal.parent.mkdir(parents=True, exist_ok=True)
-    import hashlib
 
     records = []
     prev = ""
@@ -305,9 +323,10 @@ def _valid_journal(tmp_repo: Path, mission: str) -> Path:
             "sota_refs": [], "reconciliation": {}, "authority": None,
             "exception": None, "prev": prev,
         }
-        canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
         record = dict(body)
-        record["record_hash"] = hashlib.sha256(canonical.encode()).hexdigest()
+        record["record_hash"] = rg._keyed_hash(
+            {k: v for k, v in record.items() if k != "record_hash"}
+        )
         records.append(record)
         prev = record["record_hash"]
     journal.write_text("\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8")
@@ -480,3 +499,65 @@ def test_agent_permissions_real_repo_is_honest():
     for agent in ("researcher", "reviewer"):
         if by_name[agent]["missing_prerequisite"] is not None:
             assert any(i["result"] == "FAIL" for i in by_name[agent]["items"])
+
+
+# --------------------------------------------------------------------------
+# RT round 10: mission-name traversal is refused BEFORE any write
+# --------------------------------------------------------------------------
+
+TRAVERSAL_MISSIONS = [
+    r"..\..\..\..\Temp\x",
+    "../escape",
+    "a/b",
+    r"C:\Temp\escape",
+    ".\\..\\up",
+    "mission" * 20,  # 140 chars > 64
+    "",
+]
+
+
+def test_cli_refuses_traversal_mission_with_no_side_effect(capsys, tmp_path):
+    """main() must refuse a traversal mission BEFORE any probe/provision side
+    effect: exit 1, no evidence dir created anywhere."""
+    tmp_repo = tmp_path / "repo"
+    tmp_repo.mkdir()
+    (tmp_repo / ".opencode").mkdir(parents=True)
+    profile = _profile_with([
+        {"name": "evidence", "required": True,
+         "provision": {"acts": ["mkdir-evidence"], "requires": []}},
+    ])
+    for mission in TRAVERSAL_MISSIONS:
+        code = preflight.main(["--repo-root", str(tmp_repo), "--profile", str(profile),
+                               "--mission", mission, "--provision"])
+        payload = json.loads(capsys.readouterr().out)
+        assert code == 1, mission
+        assert payload["ready"] is False
+        assert "invalid mission" in payload["error"], (mission, payload)
+        # side-effect-free: nothing under .opencode/evidence at all (no default
+        # report dirs), and nothing outside the tmp repo root
+        assert not (tmp_repo / ".opencode" / "evidence").exists(), mission
+
+
+def test_mission_evidence_dir_and_execute_act_refuse_before_write(tmp_path):
+    """The compressor-level guard also fails closed: mission_evidence_dir and
+    _execute_act raise ValueError for a traversal mission and create nothing."""
+    tmp_repo = tmp_path / "repo"
+    tmp_repo.mkdir()
+    for mission in TRAVERSAL_MISSIONS:
+        with pytest.raises(ValueError, match="invalid mission"):
+            preflight.mission_evidence_dir(tmp_repo, mission)
+    with pytest.raises(ValueError, match="invalid mission"):
+        preflight._execute_act("mkdir-evidence", tmp_repo, r"..\..\..\..\Temp\x")
+    assert not (tmp_repo / ".opencode").exists(), "no side effect on refusal"
+
+
+def test_legacy_dash_underscore_mission_names_accepted(tmp_path):
+    """Names with legacy dash/underscore/dot forms (still single-segment) keep
+    working: --mission legacy-mission_x.y provisions normally."""
+    tmp_repo = tmp_path / "repo"
+    tmp_repo.mkdir()
+    (tmp_repo / ".opencode").mkdir(parents=True)
+    for mission in ("legacy-mission_x.y", "m1-2026.11", "Mission_2"):
+        assert preflight._valid_mission(mission) is True
+        mission_dir = preflight.mission_evidence_dir(tmp_repo, mission)
+        assert mission_dir == tmp_repo / ".opencode" / "evidence" / mission

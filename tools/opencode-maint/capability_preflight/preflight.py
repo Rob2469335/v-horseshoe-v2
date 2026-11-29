@@ -62,6 +62,16 @@ PROFILE_PATH = TOOL_DIR / "profile.json"
 DEFAULT_MISSION = "default"
 MISSION_EVIDENCE_REL = Path(".opencode") / "evidence"
 
+# A mission name must be a single path-segment-safe token: no separators, no
+# drive letters, no traversal, max 64 chars. Enforced before ANY mkdir/write
+# (RT round 10: ``--mission ..\..\..\Temp\x`` must refuse with no side effect).
+_MISSION_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+def _valid_mission(mission: str) -> bool:
+    """Return True only for a mission name that cannot escape the evidence root."""
+    return bool(_MISSION_RE.match((mission or "").strip()))
+
 # The 10 live agent fleet definitions (deliberately named exactly; *.before-*
 # artifacts are excluded by not listing them).
 FLEET = [
@@ -626,6 +636,17 @@ def compose_gate(repo_root: Path, mission: str) -> dict:
 # --- round-8: provision stage ----------------------------------------------
 
 def mission_evidence_dir(repo_root: Path, mission: str) -> Path:
+    """Resolve the mission evidence dir; raises ValueError on an invalid mission.
+
+    Fail-closed (RT round 10): an invalid mission name (path separator, ``..``,
+    drive letter, oversize) is refused BEFORE any mkdir/write — a traversal
+    mission must never escape the evidence root.
+    """
+    if not _valid_mission(mission):
+        raise ValueError(
+            f"invalid mission name {mission!r} (must match "
+            r"^[A-Za-z0-9._-]{1,64}$; no path separators or traversal)"
+        )
     return repo_root / MISSION_EVIDENCE_REL / mission
 
 
@@ -858,6 +879,18 @@ def main(argv=None) -> int:
     parser.add_argument("--provision", action="store_true", help="execute allowlisted provision acts (default: report-only)")
     parser.add_argument("--request-elevation", action="store_true", help="fire ONE UAC-style elevation prompt on the first elevation_required capability")
     args = parser.parse_args(argv)
+
+    # RT round 10 (mission traversal): refuse an invalid mission BEFORE any
+    # probe/provision side effect; a traversal mission never reaches the
+    # evidence root.
+    if not _valid_mission(args.mission):
+        print(json.dumps({
+            "ready": False,
+            "error": f"invalid mission name {args.mission!r} "
+                     "(must match ^[A-Za-z0-9._-]{1,64}$; no traversal)",
+        }))
+        print("PREFLIGHT ERROR invalid mission", file=sys.stderr)
+        return 1
 
     repo_root = Path(args.repo_root).resolve()
     try:
