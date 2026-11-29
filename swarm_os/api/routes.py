@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from collections import Counter, defaultdict
 from statistics import mean
-from typing import Any
+from typing import Any, Optional
 
 import httpx
 import asyncio
@@ -21,6 +21,7 @@ from swarm_os.api.api_features import router as api_features_router
 from swarm_os.api.legal import router as legal_router
 from swarm_os.api.books import router as books_router
 from swarm_os.api.chess_trainer import router as chess_trainer_router
+from swarm_os.api.evidence import router as evidence_router
 from swarm_os.api.schemas import (
     ToolListResponse,
     CacheStatusResponse,
@@ -34,6 +35,7 @@ from swarm_os.api.schemas import (
     AutoAssignResponse,
     TimelineResponse,
     TimelinePointResponse,
+    ToolPolicyResponse,
 )
 
 log = logging.getLogger(__name__)
@@ -46,12 +48,15 @@ router.include_router(api_features_router)
 router.include_router(legal_router)
 router.include_router(books_router)
 router.include_router(chess_trainer_router)
+router.include_router(evidence_router)
 
 from swarm_os.api.dependencies import (
     runtime_dep,
     get_orchestrator,
     _safe_events,
-    verify_api_key,
+    verify_admin_scope,
+    verify_agent_scope,
+    verify_readonly_scope,
 )
 from swarm_os.services.system_service import SystemService
 from swarm_os.services.chat_service import ChatService
@@ -205,7 +210,7 @@ def _build_capabilities(
     }
 
 
-@router.get("/status", response_model=StatusResponse)
+@router.get("/status", response_model=StatusResponse, dependencies=[Depends(verify_readonly_scope)])
 async def status(runtime: Any = Depends(runtime_dep)):
     ollama_reachable = await SystemService.check_ollama_reachable()
     installed_models = await _safe_ollama_models(runtime)
@@ -295,6 +300,7 @@ async def status(runtime: Any = Depends(runtime_dep)):
 
 @router.get("/readyz")
 async def readyz(runtime: Any = Depends(runtime_dep)) -> dict[str, Any]:
+    """Minimal readiness probe — no internal paths/tokens exposed."""
     report = await SystemService.get_health_report(runtime)
     ollama_reachable = await SystemService.check_ollama_reachable()
     installed_models = await _safe_ollama_models(runtime)
@@ -308,19 +314,16 @@ async def readyz(runtime: Any = Depends(runtime_dep)) -> dict[str, Any]:
     return {
         "status": "ready" if ready else "not-ready",
         "ready": ready,
-        "checks": checks,
-        "health_score": report["health_score"],
-        "overall": report["overall"],
     }
 
 
-@router.get("/events")
+@router.get("/events", dependencies=[Depends(verify_readonly_scope)])
 async def list_events(runtime: Any = Depends(runtime_dep)):
     all_ev = await _safe_events(runtime)
     return {"count": len(all_ev), "events": all_ev[-50:]}
 
 
-@router.get("/traces")
+@router.get("/traces", dependencies=[Depends(verify_readonly_scope)])
 def list_traces(limit: int = Query(50, le=1000), orch: Any = Depends(get_orchestrator)):
     try:
         items = orch.get_recent_traces(limit=limit)
@@ -330,7 +333,17 @@ def list_traces(limit: int = Query(50, le=1000), orch: Any = Depends(get_orchest
         return {"count": 0, "traces": []}
 
 
-@router.get("/tools", response_model=ToolListResponse)
+@router.get("/v1/models", dependencies=[Depends(verify_readonly_scope)])
+async def list_models(runtime: Any = Depends(runtime_dep)) -> dict:
+    """Authorized model discovery. Default-deny: invalid/missing credentials still 401."""
+    ordered = await _safe_ollama_models(runtime)
+    return {
+        "object": "list",
+        "data": [{"id": mid, "object": "model", "owned_by": "horseshoe"} for mid in ordered],
+    }
+
+
+@router.get("/tools", response_model=ToolListResponse, dependencies=[Depends(verify_readonly_scope)])
 async def list_tools(runtime=Depends(runtime_dep)):
     installed_models = await _safe_ollama_models(runtime)
     cap_data = _build_capabilities(installed_models, runtime=runtime)
@@ -362,7 +375,7 @@ async def list_tools(runtime=Depends(runtime_dep)):
     )
 
 
-@router.get("/tools/cache", response_model=CacheStatusResponse)
+@router.get("/tools/cache", response_model=CacheStatusResponse, dependencies=[Depends(verify_readonly_scope)])
 async def cache_status(request: Request, runtime=Depends(runtime_dep)):
     total_qdrant_points = 0
     cached_keys = []
@@ -389,10 +402,27 @@ async def cache_status(request: Request, runtime=Depends(runtime_dep)):
     return CacheStatusResponse(cache_size=total_qdrant_points, cached_keys=cached_keys)
 
 
+@router.get(
+    "/tools/policy",
+    response_model=ToolPolicyResponse,
+    dependencies=[Depends(verify_readonly_scope)],
+)
+async def get_tool_policy(tool: str, action: Optional[str] = None):
+    """Return the authoritative server classification for a tool/action.
+
+    Returns one of: "ALLOW", "CONFIRM", "ALWAYS_CONFIRM", "DENY"
+    This is the single source of truth for tool policies.
+    """
+    from swarm_os.services.approval_registry import get_server_policy
+
+    policy = get_server_policy(tool, action)
+    return ToolPolicyResponse(tool=tool, action=action, policy=policy)
+
+
 @router.post(
     "/tools/execute",
     response_model=ToolExecuteResponse,
-    dependencies=[Depends(verify_api_key)],
+    dependencies=[Depends(verify_agent_scope)],
 )
 async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)):
     if hasattr(runtime, "agent_runtime") and runtime.agent_runtime is not None:
@@ -439,26 +469,18 @@ async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)
 
 
 @router.post(
-    "/generate", response_model=GenerateResponse, dependencies=[Depends(verify_api_key)]
+    "/generate", response_model=GenerateResponse, dependencies=[Depends(verify_agent_scope)]
 )
 async def generate(payload: GenerateRequest, orch=Depends(get_orchestrator)):
-    # Fixes/corrections (T2 deep repair, mutation loop, self-repair) call
-    # /generate without a model — default to DeepSeek V4 Flash (funded, cheap,
-    # instruction-following) instead of local qwen. A repair fix is a complex
-    # reasoning task; the local 4B burns turns and produces weak patches.
-    try:
-        from runtime_v2.services._llm_client import (
-            _analysis_cloud_model,
-            _analysis_cloud_enabled,
-        )
-
-        if _analysis_cloud_enabled():
-            _model = _analysis_cloud_model()  # openai/deepseek-v4-flash by default
-        else:
-            _model = "robs4b"
-    except Exception:
-        _model = "openai/deepseek-v4-flash"
-    _model = (payload.model or "").strip() or _model
+    # UNIVERSAL 4B-FIRST ROUTING (mission: qwen-4b-autonomous-engineering).
+    # Qwen 3.5 4B must receive the FIRST opportunity on EVERY task, regardless
+    # of difficulty or category. Stronger cloud models are only reached AFTER
+    # robs4b has genuinely attempted and failed. The original robs4b attempt is
+    # preserved immutably as learning provenance.
+    #
+    # An EXPLICIT model in the payload is an operator/caller instruction and is
+    # honoured verbatim (it is not a silent bypass — the caller chose it).
+    _explicit_model = (payload.model or "").strip()
 
     # Accept both shapes: a bare `prompt` string (frontend/fix clients) and the
     # legacy brain payload that sends a full `messages` list. Derive the prompt
@@ -478,6 +500,29 @@ async def generate(payload: GenerateRequest, orch=Depends(get_orchestrator)):
     # like openai/deepseek-v4-flash are correctly treated as cloud — the old check
     # misclassified them as local and sent them to the wrong endpoint.
     from runtime_v2.services.fallback_manager import _is_local_model
+
+    if _explicit_model:
+        # Explicit caller instruction — honoured verbatim (not a silent bypass).
+        _model = _explicit_model
+        _routing_provenance = {"explicit_model": True, "model": _model}
+    else:
+        # UNIVERSAL 4B-FIRST: ask the universal routing gate which model gets the
+        # first opportunity. robs4b is forced to the head of the candidate pool
+        # for every role it supports, and the routing decision carries the
+        # provenance needed to prove the invocation order.
+        from swarm_os.services.control_plane.universal_router import route_universal
+
+        _routing = await route_universal(
+            messages=_messages,
+            role=None,
+            allow_fallback=True,
+        )
+        _model = _routing.model or "robs4b"
+        _routing_provenance = dict(_routing.metadata)
+        _routing_provenance["routing_reason"] = _routing.reason
+        _routing_provenance["robs4b_first_enforced"] = bool(
+            _routing.metadata.get("robs4b_first_enforced")
+        )
 
     # A bare known-local alias (e.g. "robs4b") is deliberately NOT classified as
     # local by _is_local_model (the fallback-chain splitter needs the openai/
@@ -579,7 +624,7 @@ async def generate(payload: GenerateRequest, orch=Depends(get_orchestrator)):
     )
 
 
-@router.post("/assign", response_model=AssignResponse)
+@router.post("/assign", response_model=AssignResponse, dependencies=[Depends(verify_agent_scope)])
 def assign(payload: AssignRequest, orch=Depends(get_orchestrator)):
     score = 100
     accepted = True
@@ -591,7 +636,7 @@ def assign(payload: AssignRequest, orch=Depends(get_orchestrator)):
     )
 
 
-@router.post("/models/autoassign", response_model=AutoAssignResponse)
+@router.post("/models/autoassign", response_model=AutoAssignResponse, dependencies=[Depends(verify_agent_scope)])
 async def autoassign():
     try:
         mapping = await ChatService.autoassign()
@@ -647,7 +692,7 @@ def _classify_event_outcome(event: dict) -> str:
     return "unknown"
 
 
-@router.get("/timeline", response_model=TimelineResponse)
+@router.get("/timeline", response_model=TimelineResponse, dependencies=[Depends(verify_readonly_scope)])
 async def timeline(
     window_minutes: int = Query(60, le=1440), runtime: Any = Depends(runtime_dep)
 ):
@@ -741,7 +786,7 @@ async def timeline(
     return TimelineResponse(window_minutes=window_minutes, points=points)
 
 
-@router.get("/memory/search")
+@router.get("/memory/search", dependencies=[Depends(verify_readonly_scope)])
 async def memory_search(q: str, limit: int = Query(8, le=100)):
     try:
         from runtime_v2.services.memory_core import (
@@ -800,7 +845,7 @@ async def memory_search(q: str, limit: int = Query(8, le=100)):
         raise HTTPException(status_code=500, detail="Memory search failed")
 
 
-@router.get("/traces/summary")
+@router.get("/traces/summary", dependencies=[Depends(verify_readonly_scope)])
 def trace_summary(
     orch: Any = Depends(get_orchestrator), limit: int = Query(50, le=1000)
 ) -> dict[str, Any]:
@@ -855,21 +900,21 @@ def trace_summary(
         }
 
 
-@router.get("/healing/evaluate")
+@router.get("/healing/evaluate", dependencies=[Depends(verify_readonly_scope)])
 async def root_evaluate_health(request: Request) -> dict:
     from swarm_os.api.admin import evaluate_health
 
     return await evaluate_health(request)
 
 
-@router.post("/healing/evaluate")
+@router.post("/healing/evaluate", dependencies=[Depends(verify_admin_scope)])
 async def root_post_evaluate_health(request: Request) -> dict:
     from swarm_os.api.admin import run_heal_cycle
 
     return await run_heal_cycle(request)
 
 
-@router.get("/router")
+@router.get("/router", dependencies=[Depends(verify_readonly_scope)])
 async def get_router_stats(
     orch: Any = Depends(get_orchestrator),
     runtime: Any = Depends(runtime_dep),
@@ -953,7 +998,8 @@ async def get_router_stats(
         most_used = model_counts.most_common(1)[0][0] if model_counts else "none"
         success_count = status_counts.get("success", 0) + status_counts.get("ok", 0)
         success_rate = (
-            round((success_count / max(1, total)) * 100) if total > 0 else 100
+            # F-16 (2026-11-20): was 100 - no routed requests is UNKNOWN, not a perfect rate.
+            round((success_count / max(1, total)) * 100) if total > 0 else 0
         )
 
         return {
@@ -974,7 +1020,8 @@ async def get_router_stats(
         return {
             "status": "idle",
             "total_routed": 0,
-            "success_rate": 100,
+            # F-16 (2026-11-20): was 100, a fabricated metric on the error path.
+            "success_rate": 0,
             "active_model": "unknown",
             "model_distribution": {},
             "status_counts": {},
@@ -983,7 +1030,7 @@ async def get_router_stats(
         }
 
 
-@router.get("/critic")
+@router.get("/critic", dependencies=[Depends(verify_readonly_scope)])
 async def get_critic_stats(
     orch: Any = Depends(get_orchestrator),
     runtime: Any = Depends(runtime_dep),
@@ -1043,8 +1090,9 @@ async def get_critic_stats(
         # If there is genuinely no data yet, default to a healthy baseline
         # (the critic is online and neutral, not dead)
         if grand_total == 0:
-            accept_rate = 100
-            critic_status = "online"
+            # F-16 (2026-11-20): was 100. No evaluations is UNKNOWN, not a perfect score.
+            accept_rate = 0
+            critic_status = "idle"
         else:
             accept_rate = round((accepted / grand_total) * 100)
             critic_status = "active"
@@ -1057,21 +1105,22 @@ async def get_critic_stats(
             "partial": partial,
             "total_evaluated": grand_total,
             "trace_count": total_traces,
-            "verdict": "healthy"
-            if accept_rate >= 70
-            else ("degraded" if accept_rate >= 40 else "critical"),
+            # F-16 (2026-11-20): no evaluations is not a verdict.
+            "verdict": "unknown"
+            if grand_total == 0
+            else ("healthy" if accept_rate >= 70 else ("degraded" if accept_rate >= 40 else "critical")),
         }
     except Exception as exc:
         log.warning("Critic stats failed: %s", exc)
         return {
             "status": "online",
-            "accept_rate": 100,
+            "accept_rate": 0,
             "accepted": 0,
             "rejected": 0,
             "partial": 0,
             "total_evaluated": 0,
             "trace_count": 0,
-            "verdict": "healthy",
+            "verdict": "unknown",
             "error": "critic stats unavailable",
         }
 
@@ -1104,7 +1153,7 @@ def _memory_timestamp(payload: dict) -> float:
     return 0.0
 
 
-@router.get("/memories")
+@router.get("/memories", dependencies=[Depends(verify_readonly_scope)])
 async def get_memories():
     """Retrieve all learned memories from Qdrant, omitting the codebase chunks."""
     memories_by_category = {}
