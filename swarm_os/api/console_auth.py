@@ -31,6 +31,11 @@ SESSION_EXPIRY_SECONDS = 3600  # 1 hour
 SESSION_MAX_LIFETIME_SECONDS = 86400  # 24 hours
 MAX_ACTIVE_BOOTSTRAP_CODES = 5
 STEP_UP_EXPIRY_SECONDS = 300  # 5 minutes
+# Upper bound on the in-memory single-use challenge store (RT-G1 round 6):
+# challenges are minted by an unauthenticated GET/POST, so the store must be
+# capped — expired challenges are purged and, past the cap, the oldest live
+# challenges are evicted to make room.
+STEP_UP_CHALLENGE_MAX = 10_000
 
 # In-memory single-use step-up challenge store (RT-G1): nonce -> challenge.
 # Challenges expire, are bound to an operation+payload_hash, and are consumed on
@@ -171,7 +176,12 @@ def _cleanup_expired_sessions(sessions: list[dict[str, Any]]) -> list[dict[str, 
 
 
 def _get_session_from_cookie(request: Request) -> dict[str, Any] | None:
-    """Extract and validate session from HttpOnly cookie."""
+    """Extract and validate session from HttpOnly cookie.
+
+    Expiry enforcement (round 6): the read path runs the same expiry cleanup
+    used everywhere else, so an expired session is rejected here — it is
+    never returned to a caller that would then extend or reuse it.
+    """
     session_cookie = request.cookies.get("sess") or request.cookies.get("__Host-sess")
     if not session_cookie:
         return None
@@ -181,7 +191,7 @@ def _get_session_from_cookie(request: Request) -> dict[str, Any] | None:
     except Exception:
         return None
 
-    sessions = _read_sessions()
+    sessions = _cleanup_expired_sessions(_read_sessions())
     for session in sessions:
         if session.get("session_id") == session_id:
             return session
@@ -308,6 +318,11 @@ async def refresh_session(
     if session.get("revoked", False):
         raise HTTPException(status_code=401, detail="Session revoked")
 
+    # Expiry check on the refresh path (round 6): a session that expired
+    # between the read and this handler must not be extended.
+    if session.get("expires", 0) <= time.time():
+        raise HTTPException(status_code=401, detail="Session expired")
+
     # Verify CSRF token
     if not _verify_csrf_token(session, x_csrf_token):
         raise HTTPException(status_code=403, detail="Invalid CSRF token")
@@ -361,10 +376,20 @@ def _purge_expired_step_up_challenges() -> None:
 
 
 def _issue_step_up_challenge(operation: str, payload_hash: str) -> str:
-    """Create a single-use, expiring challenge bound to operation+payload_hash."""
+    """Create a single-use, expiring challenge bound to operation+payload_hash.
+
+    The store is capped: expired challenges are purged first, then the oldest
+    live challenges past ``STEP_UP_CHALLENGE_MAX`` are evicted so an
+    unauthenticated caller cannot grow the in-memory store without bound.
+    """
     nonce = secrets.token_urlsafe(24)
     with _STEP_UP_CHALLENGES_LOCK:
         _purge_expired_step_up_challenges()
+        while len(_STEP_UP_CHALLENGES) >= STEP_UP_CHALLENGE_MAX:
+            # Evict the oldest live challenge (earliest issue order — dict
+            # preserves insertion order, so the first key is the oldest).
+            oldest_nonce = next(iter(_STEP_UP_CHALLENGES))
+            del _STEP_UP_CHALLENGES[oldest_nonce]
         _STEP_UP_CHALLENGES[nonce] = {
             "operation": operation.strip(),
             "payload_hash": payload_hash.strip(),
@@ -374,21 +399,19 @@ def _issue_step_up_challenge(operation: str, payload_hash: str) -> str:
     return nonce
 
 
-def _consume_step_up_challenge(nonce: str) -> bool:
-    """Mark a live challenge consumed (single-use). Returns False if unknown."""
-    with _STEP_UP_CHALLENGES_LOCK:
-        challenge = _STEP_UP_CHALLENGES.get(nonce)
-        if challenge is None:
-            return False
-        challenge["consumed"] = True
-        return True
+def _validate_and_consume_step_up_challenge(
+    nonce: str, operation: str, payload_hash: str, signature: bytes, expected: bytes
+) -> None:
+    """Atomically validate AND consume a step-up challenge (single lock).
 
-
-def _validate_step_up_challenge(nonce: str, operation: str, payload_hash: str) -> None:
-    """Reject unknown, expired, consumed, or mis-bound challenges (raise 401/403).
-
-    Binding: the nonce must have been issued for this exact operation and
-    payload_hash, so a challenge minted for one request cannot authorize another.
+    RT-G1 (round 6): the previous split — validate under one lock, then
+    consume under a second lock (lines 377-407) — left a race where two
+    concurrent requests with one valid token could BOTH pass validation and
+    BOTH consume, granting two authorizations. Here validation (unknown /
+    expired / already-consumed / mis-bound) and consumption are decided in a
+    SINGLE lock acquisition; the signature is also checked inside the same
+    critical section, so exactly one concurrent double-submit succeeds.
+    Raises 401/403 on failure.
     """
     now = time.time()
     with _STEP_UP_CHALLENGES_LOCK:
@@ -405,6 +428,10 @@ def _validate_step_up_challenge(nonce: str, operation: str, payload_hash: str) -
                 status_code=403,
                 detail="Step-up challenge not bound to this operation/payload",
             )
+        if not hmac.compare_digest(signature, expected):
+            raise HTTPException(status_code=403, detail="Invalid step-up token")
+        # Only now, inside the same critical section, mark the challenge used.
+        challenge["consumed"] = True
 
 
 @router.post("/step-up")
@@ -435,9 +462,6 @@ async def step_up(request: StepUpRequest) -> dict[str, Any]:
     if not admin_key:
         raise HTTPException(status_code=503, detail="Admin key not configured")
 
-    # Replay protection (RT-G1): the nonce must be live, unconsumed, and bound.
-    _validate_step_up_challenge(nonce, operation, payload_hash)
-
     # Extract signature from token
     signature_b64 = step_up_token[7:]  # Remove "STEPUP-" prefix
     try:
@@ -449,12 +473,10 @@ async def step_up(request: StepUpRequest) -> dict[str, Any]:
     message = f"{operation}:{payload_hash}:{nonce}".encode("utf-8")
     expected = hmac.new(admin_key.encode("utf-8"), message, hashlib.sha256).digest()
 
-    if not hmac.compare_digest(signature, expected):
-        raise HTTPException(status_code=403, detail="Invalid step-up token")
-
-    # Single use: consume the challenge only after a valid signature.
-    if not _consume_step_up_challenge(nonce):
-        raise HTTPException(status_code=401, detail="Step-up challenge no longer valid")
+    # RT-G1 replay protection: validation AND consumption are atomic under a
+    # single lock (including the signature check), so a concurrent double-submit
+    # with one valid token can never grant two authorizations.
+    _validate_and_consume_step_up_challenge(nonce, operation, payload_hash, signature, expected)
 
     log.info("Step-up authorized for operation: %s", operation)
     return {"authorized": True, "operation": operation}
