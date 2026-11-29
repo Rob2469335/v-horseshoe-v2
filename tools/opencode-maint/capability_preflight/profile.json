@@ -1,0 +1,60 @@
+{
+  "description": "OAEP execution profile - enumerated permissions required for autonomous missions. Preflight (preflight.py) probes each capability harmlessly before a mission starts and refuses 'ready' until every required probe passes.",
+  "probes": [
+    {
+      "name": "workspace_rw",
+      "required": true,
+      "notes": "Write+delete a probe file under a temp dir derived from the repo root; leave nothing behind."
+    },
+    {
+      "name": "shell_exec",
+      "required": true,
+      "notes": "Run `python --version` and `git --version` via subprocess with timeout; also detect powershell presence."
+    },
+    {
+      "name": "file_ops",
+      "required": true,
+      "notes": "Create/edit/move/remove a file inside .opencode/evidence/preflight-probe/, then remove the dir; never touch other paths."
+    },
+    {
+      "name": "testing",
+      "required": true,
+      "notes": "Invoke venv python `-m pytest --collect-only -q tests/test_models_discovery.py` with timeout; PASS on exit 0."
+    },
+    {
+      "name": "mcp",
+      "required": true,
+      "notes": "Read swarm_config.json (servers count, presence of env gates); PASS if config parses and mcp_servers is non-empty."
+    },
+    {
+      "name": "agent_fleet",
+      "required": true,
+      "notes": "Assert the 10 live agent .md files exist under .opencode/agents (exclude *.before-*)."
+    },
+    {
+      "name": "network",
+      "required": false,
+      "notes": "SKIP by default; --probe-network enables a harmless GET to a configured allowlist host with timeout and size cap."
+    },
+    {
+      "name": "services",
+      "required": false,
+      "notes": "TCP-liveness probe on ports [8000, 8080, 8081, 8082, 8083, 6333, 5173]; report-only by default, --require-services makes it required."
+    },
+    {
+      "name": "git",
+      "required": true,
+      "notes": "git rev-parse --show-toplevel equals the repo root; record branch and status count."
+    },
+    {
+      "name": "admin",
+      "required": false,
+      "notes": "Report-only; never tests elevation. Records whether IsUserAnAdmin via ctypes on Windows."
+    },
+    {
+      "name": "evidence",
+      "required": true,
+      "notes": "Check .opencode/evidence is writable via the preflight-probe dir."
+    }
+  ]
+}
