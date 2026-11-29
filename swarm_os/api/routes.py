@@ -462,6 +462,17 @@ async def execute_tool(
             raise HTTPException(status_code=403, detail="approval required")
         except Exception:
             log.exception("Tool execution failed in agent_runtime.call_tool")
+            # RT round 10 (500-path audit): an mcp:* call that dies with a
+            # generic 500 must still leave a tool_result(ok:false, error) audit
+            # record — the failure is never silent on the mcp surface.
+            if payload.capability.startswith("mcp:"):
+                _emit_mcp_audit(
+                    runtime,
+                    payload.capability,
+                    {"ok": False, "error": "Tool execution failed"},
+                    scope=scope,
+                    arguments=payload.payload,
+                )
             raise HTTPException(status_code=500, detail="Tool execution failed")
 
     if hasattr(runtime, "call_tool") and runtime.call_tool is not None:
@@ -492,6 +503,14 @@ async def execute_tool(
             raise HTTPException(status_code=403, detail="approval required")
         except Exception:
             log.exception("Tool execution failed in runtime.call_tool")
+            if payload.capability.startswith("mcp:"):
+                _emit_mcp_audit(
+                    runtime,
+                    payload.capability,
+                    {"ok": False, "error": "Tool execution failed"},
+                    scope=scope,
+                    arguments=payload.payload,
+                )
             raise HTTPException(status_code=500, detail="Tool execution failed")
 
     raise HTTPException(

@@ -581,6 +581,46 @@ def test_audit_denial_emits_authorization_event(client, _fresh_grants, mcp_scrat
     assert last["payload"]["run_id"] == "tools-execute"
 
 
+def test_mcp_500_path_emits_error_audit(client, _fresh_grants, mcp_scratch_env, monkeypatch):
+    """(i/c) a generic 500 from an mcp:* call MUST leave an audit record.
+
+    REPAIR round 10: the generic-except 500 path emitted NO audit event, so an
+    mcp capability that died server-side failed silently on the audit surface.
+    The fixed path records a tool_result(ok:false, error) BEFORE re-raising
+    the 500; the response status is unchanged."""
+    import swarm_os.agent_runtime as ar
+
+    _fresh_grants.grant("mcp:sqlite:read_query", 3600)
+
+    async def _boom(self, *args, **kwargs):
+        raise RuntimeError("forced runtime failure for 500-path audit")
+
+    monkeypatch.setattr(ar.AgentRuntime, "call_tool", _boom)
+
+    resp = _post(
+        client,
+        "mcp:sqlite:read_query",
+        {"query": "SELECT 1"},
+        token=AGENT_TOKEN,
+    )
+    assert resp.status_code == 500, resp.text  # status semantics unchanged
+
+    stored = _read_scratch_events(mcp_scratch_env)
+    results = [
+        e
+        for e in stored
+        if e["event_type"] == "tool_result"
+        and e["source"] == "tools_execute"
+        and e["payload"].get("capability") == "mcp:sqlite:read_query"
+    ]
+    assert len(results) >= 1, f"no 500-path tool_result event: {stored[-5:]}"
+    last = results[-1]
+    assert last["payload"]["ok"] is False
+    assert last["payload"]["error"], last["payload"]
+    assert last["payload"]["server"] == "sqlite"
+    assert last["payload"]["tool"] == "read_query"
+
+
 def test_tools_advertises_mcp_capabilities(client):
     """The advertised tool surface (GET /tools) must list live mcp:* names."""
     resp = client.get("/tools", headers={"X-API-Key": READONLY_TOKEN})
