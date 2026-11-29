@@ -372,3 +372,45 @@ def test_restore_refuses_tampered_manifest_digest_fields(tmp_path: Path) -> None
     _write_manifest(root, [tampered2])
     with pytest.raises(QuarantineRestoreError, match=re.escape("size mismatch")):
         restore_quarantined(root, "entry-tamper")
+
+
+def test_restore_writes_verified_bytes_not_a_swapped_artifact(tmp_path: Path, monkeypatch) -> None:
+    """RT-F1 round 10 (TOCTOU): restore must write the in-memory VERIFIED bytes.
+
+    The old code re-read the artifact path via ``shutil.copy2`` AFTER hashing
+    the in-memory bytes, so an artifact swapped between verification and copy
+    landed at the target. The harness swaps the artifact inside the copy seam
+    (module-global ``shutil`` in the pre-fix code); the fixed code never calls
+    copy2 and restores the verified bytes.
+    """
+    import shutil
+
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    content = b'{"phase": "committed", "candidate_id": "cand_toctou"}\n'
+    entry = _write_quarantined_entry(
+        root, store, entry_id="entry-toctou", content=content
+    )
+    _write_manifest(root, [entry])
+
+    real_copy2 = shutil.copy2
+
+    def _swap_then_copy2(src, dst, *args, **kwargs):
+        # simulate the TOCTOU window: after verification, the quarantine
+        # artifact is replaced with different bytes before the copy happens
+        Path(src).write_bytes(b"evil-swapped-after-verification")
+        return real_copy2(src, dst, *args, **kwargs)
+
+    monkeypatch.setattr(shutil, "copy2", _swap_then_copy2)
+
+    result = restore_quarantined(root, "entry-toctou")
+
+    restored = store / "entry-toctou.jsonl"
+    # what lands at the target is the VERIFIED in-memory bytes, not the swap
+    assert restored.read_bytes() == content
+    assert result["bytes"] == len(content)
+    # revert-then-pass: under the pre-fix code the swap seam fired and the
+    # restored file carried the evil bytes; the fixed code never re-reads the
+    # path, so the swap seam stays silent and the verified bytes land.
+    assert (root / entry["artifact"]).read_bytes() == content

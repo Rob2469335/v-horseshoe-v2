@@ -53,7 +53,6 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import shutil
 from pathlib import Path
 from typing import Any
 
@@ -257,7 +256,11 @@ def restore_quarantined(
             f"entry {entry_id!r}: refusing to overwrite divergent file at {original}"
         )
     original.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(artifact, original)
+    # RT-F1 round 10 (TOCTOU): write the ALREADY-VERIFIED in-memory bytes
+    # (sha256 + size checked above), never re-read the artifact path. A
+    # quarantine artifact swapped after verification must not become the
+    # restored content — the verified bytes are what lands at the target.
+    original.write_bytes(artifact_bytes)
     print(
         f"[quarantine-restore] restored {entry_id!r} -> {original} "
         "(quarantine copy retained; NOT promoted)"
