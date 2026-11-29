@@ -27,9 +27,12 @@ def test_models_route_rejects_invalid_token(client):
 
 def test_models_endpoint_declared_with_readonly_scope():
     import io
+    import re
+    from pathlib import Path
     src = io.open(Path(main.__file__).resolve().parents[1] / "api" / "routes.py", encoding="utf-8").read()
-    assert 'verify_readonly_scope' in src
-    assert '"/v1/models"' in src
+    m = re.search(r'@router\.get\("/v1/models"([^)]*)\)', src)
+    assert m, "route decorator not found"
+    assert "verify_readonly_scope" in m.group(1), "route missing scope dependency"
 
 
 def test_health_exempt_paths_still_open(client):
