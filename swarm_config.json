@@ -1,73 +1,110 @@
 {
-  "caution_level": "HIGH", 
+  "caution_level": "HIGH",
   "retry_limit": 3,
   "mcp_servers": {
     "sqlite": {
       "command": "npx",
-      "args": ["-y", "mcp-server-sqlite-npx", "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\test.db"]
+      "args": [
+        "-y",
+        "mcp-server-sqlite-npx",
+        "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\test.db"
+      ],
+      "env_allowlist": []
     },
     "memory": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-memory"]
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
+      "env_allowlist": []
     },
     "context7": {
       "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp"]
+      "args": [
+        "-y",
+        "@upstash/context7-mcp"
+      ],
+      "env_allowlist": []
     },
     "github": {
       "command": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\bin\\mcp\\github\\github-mcp-server.exe",
-      "args": ["stdio"],
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": ""
-      }
+      "args": [
+        "stdio"
+      ],
+      "env_map": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "GITHUB_TOKEN"
+      },
+      "env_required": [
+        "GITHUB_PERSONAL_ACCESS_TOKEN"
+      ]
     },
     "s2_scholar": {
       "command": "uvx",
-      "args": ["s2-mcp-server"]
+      "args": [
+        "s2-mcp-server"
+      ],
+      "env_allowlist": []
     },
     "seq_thinking": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ],
+      "env_allowlist": []
     },
     "code_review": {
       "command": "npx",
-      "args": ["-y", "@opencodereview/mcp-server"]
+      "args": [
+        "-y",
+        "@opencodereview/mcp-server"
+      ],
+      "env_allowlist": []
     },
     "playwright_mcp": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest"]
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ],
+      "env_allowlist": []
     },
     "firecrawl": {
       "command": "npx",
-      "args": ["-y", "firecrawl-mcp"]
+      "args": [
+        "-y",
+        "firecrawl-mcp"
+      ],
+      "env_allowlist": [
+        "FIRECRAWL_API_KEY"
+      ],
+      "env_required": [
+        "FIRECRAWL_API_KEY"
+      ]
     },
     "serena": {
       "command": "uvx",
       "args": [
-        "-p", "3.13",
-        "--from", "serena-agent",
-        "serena", "start-mcp-server",
-        "--context", "ide",
-        "--project", "C:\\Users\\rober\\Projects\\v-horseshoe-v2"
-      ]
-    },
-    "google_calendar": {
-      "command": "npx",
-      "args": ["-y", "@cocal/google-calendar-mcp"]
+        "-p",
+        "3.13",
+        "--from",
+        "serena-agent",
+        "serena",
+        "start-mcp-server",
+        "--context",
+        "ide",
+        "--project",
+        "C:\\Users\\rober\\Projects\\v-horseshoe-v2"
+      ],
+      "env_allowlist": []
     },
     "arxiv": {
       "command": "uvx",
-      "args": ["arxiv-mcp-server"]
-    },
-    "huggingface": {
-      "command": "npx",
       "args": [
-        "-y",
-        "mcp-remote",
-        "https://huggingface.co/mcp",
-        "--header",
-        "Authorization:Bearer ${HF_TOKEN}"
-      ]
+        "arxiv-mcp-server"
+      ],
+      "env_allowlist": []
     }
   }
 }

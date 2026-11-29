@@ -1,0 +1,69 @@
+{
+  "apply_allowlist": [
+    "^agents/[a-z0-9-]+\\.md$",
+    "^opencode\\.json$",
+    "^tools/[A-Za-z0-9._-]+$"
+  ],
+  "files": {
+    "agents/architect.md": {
+      "bytes": 4530,
+      "sha256": "73611f128552fcf314d32c79df3b98b2580686d44cadaf60645e7f785e4047ba"
+    },
+    "agents/evidence-recorder.md": {
+      "bytes": 9462,
+      "sha256": "0a15694d9ca55c036d8acb4db39cbeac78ec658268b7aa5b3d820718270f103f"
+    },
+    "agents/implementer.md": {
+      "bytes": 6977,
+      "sha256": "5b5f978c770f3c88784063fd6d2150466df136f5b5f8396b9b5099551ec256f8"
+    },
+    "agents/orchestrator.md": {
+      "bytes": 11147,
+      "sha256": "c0c75bab0ebd61946708874cbc2557557b0ccafed696de1c1003689dcf644738"
+    },
+    "agents/repairer.md": {
+      "bytes": 7187,
+      "sha256": "33f90b3416fa35bc5d70e3f4bca53aff311b0cbf5fe366ec375d81029a7b11a3"
+    },
+    "agents/researcher.md": {
+      "bytes": 8126,
+      "sha256": "40b249fae05e9d6a39e357123adab58e9fc3a4682a341078e2b8c37e212c58a5"
+    },
+    "agents/reviewer.md": {
+      "bytes": 10399,
+      "sha256": "f6cc764e1d0cb09564a63ba498c4f189fddf21567c7e603af1249df552c64e12"
+    },
+    "agents/security-reviewer.md": {
+      "bytes": 9334,
+      "sha256": "8919da36cffc0017f26a77285a4f64f2599a90608b7139ff6c2d5df81056c497"
+    },
+    "agents/tester.md": {
+      "bytes": 11893,
+      "sha256": "fdba9522831bd8147508180b4951bf399f0375298f0ddd3493f474a8ad9bda89"
+    },
+    "opencode.json": {
+      "bytes": 25252,
+      "sha256": "c8500aa743ce69712e1d0343d5b0329b60a628fcacabab74f0af1cb253bcdefc"
+    },
+    "tools/mcp_audit.py": {
+      "bytes": 5874,
+      "sha256": "d9d9305ec6f090fa9b03ac17d9758a7f1b1a4c760e665c2c01fc0d97cbb9cec0"
+    },
+    "tools/mii-report.mjs": {
+      "bytes": 4519,
+      "sha256": "f8c5be3f564f5c12bfacb5a8b060efea418511882a1b5439482b75e21c1c06c2"
+    },
+    "tools/runner.mjs": {
+      "bytes": 22936,
+      "sha256": "830ecff3044540456ee2ca0e83e3566d3c8cee71a08d192d04259ee0a54ade5c"
+    }
+  },
+  "generated_utc": "2026-11-19T19:08:30Z",
+  "last_run_id": null,
+  "protected_set": [
+    "agents/*.md",
+    "opencode.json",
+    "tools/*"
+  ],
+  "version": 1
+}

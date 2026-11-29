@@ -1,0 +1,29 @@
+{
+  "change": "http-get-v1",
+  "targets": [
+    {
+      "target": "tools/runner.mjs",
+      "staged": "runner.mjs"
+    },
+    {
+      "target": "agents/researcher.md",
+      "staged": "researcher.md"
+    },
+    {
+      "target": "agents/architect.md",
+      "staged": "architect.md"
+    },
+    {
+      "target": "agents/reviewer.md",
+      "staged": "reviewer.md"
+    },
+    {
+      "target": "agents/security-reviewer.md",
+      "staged": "security-reviewer.md"
+    },
+    {
+      "target": "agents/tester.md",
+      "staged": "tester.md"
+    }
+  ]
+}
