@@ -32,6 +32,7 @@ sys.path.insert(
 from research_gate.research_gate import (  # noqa: E402
     _evidence_entries,
     evidence_hash,
+    mint_token,
     transition,
     verify_chain,
 )
@@ -43,6 +44,19 @@ RESEARCH_GATE_PY = (
     / "tools" / "opencode-maint" / "research_gate" / "research_gate.py"
 )
 
+GATE_KEY = "research-gate-persistence-key"
+
+
+@pytest.fixture(autouse=True)
+def _gate_key_fixture(monkeypatch):
+    """The gate is KEYED: pin the key in-process and in child environments."""
+    from research_gate import research_gate as rg
+
+    monkeypatch.setenv(rg._GATE_KEY_ENV, GATE_KEY)
+    rg._set_gate_key(GATE_KEY)
+    yield
+    rg._set_gate_key(None)
+
 
 def _future_expires(days: int = 2) -> str:
     return (datetime.now(timezone.utc) + timedelta(days=days)).strftime(
@@ -51,14 +65,13 @@ def _future_expires(days: int = 2) -> str:
 
 
 def _operator_token(path: Path, mission: str, op: str, entries: list[dict]) -> Path:
-    path.write_text(json.dumps({
-        "v": 1,
-        "mission": mission,
-        "operation_id": op,
-        "scope": op,
-        "evidence_hash": evidence_hash(entries),
-        "expires_utc": _future_expires(),
-    }), encoding="utf-8")
+    path.write_text(json.dumps(mint_token(
+        mission=mission,
+        op=op,
+        scope=op,
+        evidence_hash=evidence_hash(entries),
+        expires_utc=_future_expires(),
+    )), encoding="utf-8")
     return path
 
 
@@ -70,6 +83,7 @@ def _cli(tmp_path: Path, journal: Path, mission: str, op: str, *args):
     """
     env = dict(os.environ)
     env["RESEARCH_GATE_JOURNAL"] = str(journal)
+    env["SWARM_GATE_KEY"] = GATE_KEY  # children re-load the key from the env
     return subprocess.run(
         [sys.executable, str(RESEARCH_GATE_PY),
          "--mission", mission, "--op", op, *args],

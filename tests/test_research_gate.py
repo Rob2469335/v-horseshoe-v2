@@ -23,6 +23,8 @@ import json
 import os
 import sys
 import threading
+
+import pytest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -34,6 +36,18 @@ import research_gate.research_gate as rg  # noqa: E402
 STATE_MACHINE = rg.STATE_MACHINE
 
 PREFLIGHT_JSON = "preflight.json"
+
+GATE_KEY = "research-gate-test-key"
+
+
+@pytest.fixture(autouse=True)
+def _gate_key_fixture(monkeypatch):
+    """The gate is KEYED (RT round 10): every test pins SWARM_GATE_KEY and the
+    module-level key; subprocess children inherit it from the environment."""
+    monkeypatch.setenv(rg._GATE_KEY_ENV, GATE_KEY)
+    rg._set_gate_key(GATE_KEY)
+    yield
+    rg._set_gate_key(None)
 
 
 # --------------------------------------------------------------------------
@@ -51,14 +65,13 @@ def _make_token(path: Path, mission: str, op: str, evidence_entries: list[dict],
                 scope: str | None = None, expires: str | None = None,
                 mission_override: str | None = None,
                 op_override: str | None = None) -> Path:
-    token = {
-        "v": 1,
-        "mission": mission_override if mission_override is not None else mission,
-        "operation_id": op_override if op_override is not None else op,
-        "scope": scope if scope is not None else op,
-        "evidence_hash": rg.evidence_hash(evidence_entries),
-        "expires_utc": expires if expires is not None else _future_expires(),
-    }
+    token = rg.mint_token(
+        mission=mission_override if mission_override is not None else mission,
+        op=op_override if op_override is not None else op,
+        scope=scope if scope is not None else op,
+        evidence_hash=rg.evidence_hash(evidence_entries),
+        expires_utc=expires if expires is not None else _future_expires(),
+    )
     path.write_text(json.dumps(token), encoding="utf-8")
     return path
 
@@ -853,3 +866,127 @@ def test_cli_rejects_malformed_garbled_input(monkeypatch):
             assert p.returncode == 1
             payload = json.loads(p.stdout)
             assert payload["ok"] is False
+
+
+# --------------------------------------------------------------------------
+# RT round 10: KEYED chain + token — forge/mint/replay refusals
+# --------------------------------------------------------------------------
+
+
+def test_forge_mint_without_key_refused(tmp_path, monkeypatch):
+    """An agent with file-write cannot mint a passing token without the key:
+    mint refuses, and a hand-written unsigned token fails validation."""
+    journal = tmp_path / "j.jsonl"
+    monkeypatch.setenv("RESEARCH_GATE_JOURNAL", str(journal))
+    mission, op = "mkey1", "opkey1"
+    evidence = _evidence_file(tmp_path)
+    entries = _build_to_reconciled(tmp_path, journal, mission, op, monkeypatch,
+                                   [evidence])
+
+    rg._set_gate_key(None)
+    try:
+        with pytest.raises(ValueError, match="SWARM_GATE_KEY"):
+            rg.mint_token(mission, op, op, rg.evidence_hash(entries),
+                          _future_expires(), nonce="n1")
+        # hand-minted unsigned token (self-computable fields only) is refused
+        forged = {
+            "v": 1, "mission": mission, "operation_id": op, "scope": op,
+            "evidence_hash": rg.evidence_hash(entries),
+            "expires_utc": _future_expires(), "nonce": "attacker-nonce",
+        }
+        token = tmp_path / "forged-token.json"
+        token.write_text(json.dumps(forged), encoding="utf-8")
+        ok, payload = rg.transition(
+            mission, op, "AUTHORIZED",
+            evidence_paths=_evidence_args(tmp_path, evidence),
+            sota_refs=[("T", "https://example.com")],
+            token_path=str(token))
+        assert ok is False
+        assert "SWARM_GATE_KEY" in payload["error"]
+        assert token.exists()  # nothing consumed on refusal
+    finally:
+        rg._set_gate_key(GATE_KEY)
+
+
+def test_copied_token_replay_refused_by_nonce_registry(tmp_path, monkeypatch):
+    """A COPIED one-shot token (same nonce) cannot replay: the nonce is
+    recorded in the keyed chain at first consumption and the second use — even
+    with the copy still on disk — is refused."""
+    journal = tmp_path / "j.jsonl"
+    monkeypatch.setenv("RESEARCH_GATE_JOURNAL", str(journal))
+    mission, op = "mkey2", "opkey2"
+    evidence = _evidence_file(tmp_path, "e.txt", content="v1")
+    entries = _build_to_reconciled(tmp_path, journal, mission, op, monkeypatch,
+                                   [evidence])
+
+    token = _make_token(tmp_path / "token.json", mission, op, entries)
+    # attacker copies the token BEFORE the first use
+    copy = tmp_path / "token-copy.json"
+    copy.write_text(token.read_text(encoding="utf-8"), encoding="utf-8")
+
+    ok, rec = rg.transition(mission, op, "AUTHORIZED",
+                            evidence_paths=_evidence_args(tmp_path, evidence),
+                            sota_refs=[("T", "https://example.com")],
+                            token_path=str(token))
+    assert ok, rec
+    assert not token.exists()  # original consumed (file deleted)
+    assert copy.exists()  # but the copy survives
+    assert rec["authority"]["token_nonce"]
+
+    # EXECUTING with the surviving COPY (same nonce) -> refused by the
+    # persistent one-shot registry, not by file absence.
+    ok, payload = rg.transition(mission, op, "EXECUTING",
+                                evidence_paths=_evidence_args(tmp_path, evidence),
+                                token_path=str(copy))
+    assert ok is False
+    assert "nonce" in payload["error"] and "replay" in payload["error"], payload
+    assert copy.exists()  # refused BEFORE consumption
+
+
+def test_re_derived_journal_without_key_fails_verify_chain(tmp_path, monkeypatch):
+    """:func:`verify_chain` is keyed: a journal re-derived by recomputing plain
+    SHA-256 hashes (an agent with file-write) must FAIL to verify."""
+    journal = tmp_path / "j.jsonl"
+    monkeypatch.setenv("RESEARCH_GATE_JOURNAL", str(journal))
+    mission, op = "mkey3", "opkey3"
+    evidence = _evidence_file(tmp_path)
+    _build_to_reconciled(tmp_path, journal, mission, op, monkeypatch, [evidence])
+    ok, errors = rg.verify_chain(journal)
+    assert ok, errors
+
+    # attacker re-derives: recompute every record_hash with PLAIN sha256 and
+    # splice the prev chain
+    import hashlib
+
+    records = rg._read_records(journal)
+    prev = ""
+    for i, rec in enumerate(records):
+        rec["prev"] = prev
+        body = {k: v for k, v in rec.items() if k != "record_hash"}
+        rec["record_hash"] = hashlib.sha256(
+            rg._canon(body).encode("utf-8")).hexdigest()
+        prev = rec["record_hash"]
+    journal.write_text("\n".join(json.dumps(r) for r in records) + "\n",
+                       encoding="utf-8")
+
+    ok, errors = rg.verify_chain(journal)
+    assert ok is False
+    assert any("record_hash" in e for e in errors)
+
+
+def test_verify_chain_refuses_without_key(tmp_path, monkeypatch):
+    """Fail-closed: with the key unset, chain verification of a non-empty
+    journal REFUSES (never unauthenticated acceptance)."""
+    journal = tmp_path / "j.jsonl"
+    monkeypatch.setenv("RESEARCH_GATE_JOURNAL", str(journal))
+    mission, op = "mkey4", "opkey4"
+    evidence = _evidence_file(tmp_path)
+    _build_to_reconciled(tmp_path, journal, mission, op, monkeypatch, [evidence])
+
+    rg._set_gate_key(None)
+    try:
+        ok, errors = rg.verify_chain(journal)
+        assert ok is False
+        assert any("SWARM_GATE_KEY" in e for e in errors)
+    finally:
+        rg._set_gate_key(GATE_KEY)

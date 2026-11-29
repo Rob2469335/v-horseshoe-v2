@@ -21,6 +21,7 @@ This scanner applies to EVERY authored governed commit regardless of author:
 there is no author-based exemption branch ("orchestrator" included).
 """
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -34,9 +35,36 @@ from tests.test_agent_sota_enforcement import POLICY_START_COMMIT  # noqa: F401
 sys.path.insert(
     0, str(Path(__file__).resolve().parents[1] / "tools" / "opencode-maint")
 )
-from research_gate.research_gate import verify_chain  # noqa: E402
+from research_gate.research_gate import (  # noqa: E402
+    _GATE_KEY_ENV,
+    _set_gate_key,
+    mint_token,
+    verify_chain,
+)
 
+GATE_KEY = "research-gate-enforcement-key"
+
+
+@pytest.fixture(autouse=True)
+def _gate_key_fixture(monkeypatch):
+    """The gate is KEYED: the synthetic journals/tokens in this file need the
+    key in-process (transition + verify_chain), exactly like the product."""
+    monkeypatch.setenv(_GATE_KEY_ENV, GATE_KEY)
+    _set_gate_key(GATE_KEY)
+    yield
+    _set_gate_key(None)
+
+# The governed-prefix grammar. Matched CASE-INSENSITIVELY (RT round 10): a
+# lowercased 'arch(api):' subject must be scanned exactly like 'ARCH(api):',
+# so casing can never dodge the footer requirement.
 GOVERNED_PREFIX_RE = r"^(ARCH|INFRA|API|DOMAIN|SERVICE)(\([a-z0-9_-]+\))?:"
+_GOVERNED_PREFIX_MATCH_CI = re.compile(GOVERNED_PREFIX_RE, re.IGNORECASE | re.MULTILINE)
+# The CANONICAL (case-sensitive) form: only commits matching THIS were governed
+# when the policy started, i.e. ONLY they may be grandfathered in the legacy
+# set. A commit that matches only case-insensitively (e.g. 'arch(api):') is a
+# NEW governed form and can never be both legacy-exempt and footer-free
+# (structural assert below).
+_GOVERNED_PREFIX_MATCH_CS = re.compile(GOVERNED_PREFIX_RE)
 
 # The 84 governed commits in POLICY_START_COMMIT..HEAD that predate the
 # Gate-Auth policy (verified via `git log --no-merges --grep`). These are the
@@ -236,6 +264,9 @@ def run_gate_scanner_on_repo(repo_dir, start_commit, end_commit,
             # through a merge still appear here and remain subject to it.
             "--no-merges",
             "--extended-regexp",
+            # RT round 10: the governed-prefix grep is CASE-INSENSITIVE, so
+            # 'arch(api):' cannot dodge the footer by casing.
+            "--regexp-ignore-case",
             r"--grep=^(ARCH|INFRA|API|DOMAIN|SERVICE)(\([a-z0-9_-]+\))?:",
             "--format=%H%n%B%n---COMMIT_SEP---",
         ],
@@ -251,9 +282,21 @@ def run_gate_scanner_on_repo(repo_dir, start_commit, end_commit,
             continue
         lines = commit_block.splitlines()
         sha = lines[0]
-        if sha in legacy_exemptions:
-            continue
         message = "\n".join(lines[1:])
+        if sha in legacy_exemptions:
+            # Structural assert (RT round 10): a commit may not be BOTH
+            # legacy-exempt AND carry a NEW governed prefix. Only the CANONICAL
+            # uppercase form was governed at policy creation, so only those
+            # commits exist in KNOWN_LEGACY_VIOLATIONS; a lowercased governed
+            # subject (matched only case-insensitively) can only have been
+            # slipped in as a NEW commit and must carry a footer like any other.
+            if not _GOVERNED_PREFIX_MATCH_CS.match(message):
+                pytest.fail(
+                    f"Commit {sha} is legacy-exempt but carries a new-case "
+                    "governed prefix (would dodge the Gate-Auth footer); "
+                    "lowercased governed commits can never be grandfathered."
+                )
+            continue
         ok, journal_rel, evidence_tokens = parse_gate_auth(message)
         if not ok:
             pytest.fail(
@@ -430,11 +473,11 @@ def _make_valid_gate_journal(repo):
         )
         assert ok, rec
         token = repo / ".gate" / "token.json"
-        token.write_text(json.dumps({
-            "v": 1, "mission": mission, "operation_id": op, "scope": op,
-            "evidence_hash": evidence_hash(entries),
-            "expires_utc": "2099-01-01T00:00:00Z",
-        }), encoding="utf-8")
+        token.write_text(json.dumps(mint_token(
+            mission=mission, op=op, scope=op,
+            evidence_hash=evidence_hash(entries),
+            expires_utc="2099-01-01T00:00:00Z",
+        )), encoding="utf-8")
         ok, rec = transition(
             mission, op, "AUTHORIZED",
             evidence_paths=[f"{ev}:ev", f"{preflight}:preflight"],
@@ -662,3 +705,70 @@ def test_missing_baseline_and_disconnected_baseline(tmp_path):
         with pytest.raises(Failed, match="not an ancestor"):
             run_gate_scanner_on_repo(str(repo), head, orphan,
                                      legacy_exemptions=set())
+
+
+# --------------------------------------------------------------------------
+# RT round 10: case-insensitive governed-prefix scanning + no dual exemption
+# --------------------------------------------------------------------------
+
+
+def test_scanner_case_insensitive_governed_prefix_needs_footer(tmp_path):
+    """'arch(api):' (lowercased governed prefix) cannot dodge the footer: the
+    scanner's grep is case-insensitive, so a footerless lowercased governed
+    commit fails and one WITH the footer passes."""
+    import pathlib
+    from unittest.mock import patch
+
+    from tests.conftest import _REAL_POPEN
+    from _pytest.outcomes import Failed
+
+    repo = pathlib.Path(tmp_path) / "ci-gate"
+    with patch("subprocess.Popen", new=_REAL_POPEN):
+        base, _branch = _new_gate_repo(repo)
+        _make_valid_gate_journal(repo)
+        _sync_git(repo, "add", ".gate", "evidence", "tracked.txt")
+        _sync_git(repo, "commit", "-m", "seed valid gate journal + evidence")
+        base = _rev(repo, "HEAD~1")
+        seed_head = _rev(repo)  # the journal-bearing state resets return to
+
+        # footerless lowercased governed subject -> caught
+        _commit(repo, "arch(api): lowercased subject without footer", "", "ci1")
+        with pytest.raises(Failed, match="Gate-Auth"):
+            run_gate_scanner_on_repo(str(repo), base, _rev(repo),
+                                     legacy_exemptions=set())
+
+        _sync_git(repo, "reset", "--hard", seed_head)
+        # with the footer -> passes (the new form is scanned, not exempted)
+        _commit(repo, "arch(api): lowercased subject with footer",
+                VALID_GATE_FOOTER, "ci2")
+        run_gate_scanner_on_repo(str(repo), base, _rev(repo),
+                                 legacy_exemptions=set())
+
+
+def test_legacy_exemption_cannot_cover_new_case_governed_commit(tmp_path):
+    """STRUCTURAL: a commit may not be BOTH legacy-exempt AND carry a new-case
+    governed prefix. Only the canonical uppercase form was governed at policy
+    creation; a lowercased 'arch(api):' commit in the exemption set must fail
+    the scanner instead of silently passing."""
+    import pathlib
+    from unittest.mock import patch
+
+    from tests.conftest import _REAL_POPEN
+    from _pytest.outcomes import Failed
+
+    repo = pathlib.Path(tmp_path) / "dual-exempt-gate"
+    with patch("subprocess.Popen", new=_REAL_POPEN):
+        base, _branch = _new_gate_repo(repo)
+        # a real grandfathered-style commit with the CANONICAL uppercase prefix
+        # stays exempt (pre-policy governed history)
+        _commit(repo, "ARCH: legacy canonical uppercase commit", "", "legit")
+        legit_head = _rev(repo)
+        run_gate_scanner_on_repo(str(repo), base, legit_head,
+                                 legacy_exemptions={legit_head})
+
+        # a NEW-CASE governed commit ('arch(api):') is never grandfathered
+        _commit(repo, "arch(api): lowercased governed without footer", "", "bad")
+        bad_sha = _rev(repo)
+        with pytest.raises(Failed, match="new-case governed prefix"):
+            run_gate_scanner_on_repo(str(repo), base, bad_sha,
+                                     legacy_exemptions={legit_head, bad_sha})

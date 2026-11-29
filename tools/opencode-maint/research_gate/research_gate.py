@@ -42,6 +42,22 @@ the durable, verifiable record that check and the scanner are anchored to.
 
 Guardrails (fail-closed)
 ------------------------
+* The whole chain is KEYED: every ``record_hash`` (and the linkage via
+  ``prev``) is an HMAC-SHA256 over the canonical record with the operator's
+  ``SWARM_GATE_KEY``. Without that key the gate refuses token validation AND
+  chain verification (a missing key never means unauthenticated acceptance),
+  and a journal re-derived with plain SHA-256 cannot verify.
+* Operator tokens are KEYED one-shot tokens: ``{"v", "mission",
+  "operation_id", "scope", "evidence_hash", "expires_utc", "nonce", "mac"}``
+  where ``mac`` is an HMAC over every other field. ``_validate_token``
+  verifies the MAC (so an agent with file-write cannot mint a passing token),
+  then mission/operation_id/scope against the proposal, recomputes
+  ``evidence_hash`` over the CURRENT cited artifacts and checks the expiry.
+* ONE-SHOT is registry-backed: every consuming record (AUTHORIZED/EXECUTING/
+  exception) appends the consumed ``token_nonce`` to its authority/exception
+  envelope inside the keyed chain; a token whose nonce already appears in the
+  chain is refused, so a COPIED token cannot replay -- consumption is
+  persistent, not just file deletion.
 * RECONCILED — at least one evidence artifact that *exists* at transition time
   (sha256 recorded) AND at least one SOTA ref (title + http(s) url) AND a valid
   PREFLIGHT verdict artifact among the cited evidence: a JSON file carrying
@@ -57,11 +73,13 @@ Guardrails (fail-closed)
 * AUTHORIZED — additionally requires an operator one-shot token file created at
   the moment of authorization. The token is a JSON file (invented out-of-band,
   one per operation, never stored in the journal) of the form
-  ``{"v": 1, "mission", "operation_id", "scope", "evidence_hash", "expires_utc"}``.
+  ``{"v": 1, "mission", "operation_id", "scope", "evidence_hash",
+  "expires_utc", "nonce", "mac"}`` (keyed one-shot; see below).
   transition() validates mission/operation_id/scope against the proposal,
   recomputes ``evidence_hash`` over the CURRENT cited artifacts, checks
   ``expires_utc`` is in the future and the file is well-formed, records ONLY
-  ``token_sha256`` + binding fields + ``expires_utc`` (never the token content),
+  ``token_sha256`` + ``token_nonce`` + binding fields + ``expires_utc``
+  (never the token content; the nonce is the persistent one-shot registry),
   then consumes the file atomically (compare-and-delete inside the journal lock),
   so two concurrent uses yield exactly one success.
 * EXECUTING — requires an in-chain AUTHORIZED record, an unchanged proposal
@@ -102,11 +120,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
 import os
 import sys
 import threading
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -139,6 +159,61 @@ def _canon(obj) -> str:
 
 def _sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+# --------------------------------------------------------------------------
+# gate key — SWARM_GATE_KEY, loaded once, fail-closed when absent
+# --------------------------------------------------------------------------
+_GATE_KEY_ENV = "SWARM_GATE_KEY"
+_GATE_KEY: bytes | None = None
+_GATE_KEY_LOADED = False
+
+
+def _gate_key() -> bytes | None:
+    """Return the SWARM_GATE_KEY material, loaded ONCE on the first call.
+
+    Absence is NEVER unauthenticated acceptance: every consumer treats a None
+    key as fail-closed (token validation and chain verification REFUSE). Tests
+    and tooling pin the key explicitly with :func:`_set_gate_key`.
+    """
+    global _GATE_KEY, _GATE_KEY_LOADED
+    if not _GATE_KEY_LOADED:
+        value = os.environ.get(_GATE_KEY_ENV)
+        _GATE_KEY = value.encode("utf-8") if value else None
+        _GATE_KEY_LOADED = True
+    return _GATE_KEY
+
+
+def _set_gate_key(value: str | None) -> None:
+    """Pin or clear the gate key (test/operator seam; takes precedence over
+    the environment and the once-only load)."""
+    global _GATE_KEY, _GATE_KEY_LOADED
+    _GATE_KEY = value.encode("utf-8") if value else None
+    _GATE_KEY_LOADED = True
+
+
+def _require_key() -> bytes:
+    """Return the gate key or raise (fail closed: no unauthenticated path)."""
+    key = _gate_key()
+    if key is None:
+        raise ValueError(
+            f"{_GATE_KEY_ENV} is not set; the research gate refuses (fail closed)"
+        )
+    return key
+
+
+def _keyed_hash(body) -> str:
+    """HMAC-SHA256 of the canonical body with the gate key (fail closed).
+
+    Replaces the previously unkeyed SHA-256 for ``record_hash``/``prev``:
+    an agent with file-write can recompute plain SHA-256, but cannot re-derive
+    a keyed MAC, so rewritten records and re-derived journals are detected.
+    """
+    if isinstance(body, dict):
+        body = _canon(body)
+    if isinstance(body, str):
+        body = body.encode("utf-8")
+    return hmac.new(_require_key(), body, hashlib.sha256).hexdigest()
 
 
 def _utcnow() -> str:
@@ -255,17 +330,20 @@ def _verify_record_hash(record: dict) -> list[str]:
         errors.append("record_hash missing or not sha256-shaped")
         return errors
     body = {k: v for k, v in record.items() if k != "record_hash"}
-    expected = _sha256_hex(_canon(body).encode())
+    expected = _keyed_hash(body)
     if record["record_hash"] != expected:
         errors.append("record_hash does not match record content (tampered/rewritten)")
     return errors
 
 
 def verify_chain(journal: str | Path | list[dict]) -> tuple[bool, list[str]]:
-    """Verify a journal's hash chain. Returns (ok, errors).
+    """Verify a journal's keyed hash chain. Returns (ok, errors).
 
     Accepts a journal path (must exist) or an in-memory list of record dicts.
-    Any tampered/rewritten record or chain break -> (False, reasons).
+    Any tampered/rewritten record or chain break -> (False, reasons). Records
+    are keyed with the SWARM_GATE_KEY MAC (fail-closed): a journal with
+    records cannot verify when the key is absent, and a re-derived journal
+    (plain SHA-256 recomputation) fails the keyed check.
     """
     errors: list[str] = []
     if isinstance(journal, (str, Path)):
@@ -281,6 +359,11 @@ def verify_chain(journal: str | Path | list[dict]) -> tuple[bool, list[str]]:
 
     if not records:
         return True, []
+
+    if _gate_key() is None:
+        return False, [
+            f"{_GATE_KEY_ENV} is not set; chain verification refused (fail closed)"
+        ]
 
     for idx, record in enumerate(records):
         for err in _verify_record_hash(record):
@@ -434,19 +517,70 @@ def _sota_refs(items) -> list[dict]:
 
 
 # --------------------------------------------------------------------------
-# operator token
+# operator token — keyed one-shot token with nonce + MAC
 # --------------------------------------------------------------------------
 def _parse_expires(expires_utc: str) -> datetime:
     ts = expires_utc.strip().replace("Z", "+00:00")
     return datetime.fromisoformat(ts)
 
 
+# The token fields covered by the keyed MAC (the ``mac`` field itself is
+# never part of its own cover).
+_TOKEN_MAC_FIELDS = (
+    "v", "mission", "operation_id", "scope", "evidence_hash", "expires_utc",
+    "nonce",
+)
+
+
+def _token_mac_payload(token: dict) -> str:
+    return _canon({k: token[k] for k in _TOKEN_MAC_FIELDS if k in token})
+
+
+def _token_mac(token: dict, key: bytes) -> str:
+    return hmac.new(
+        key, _token_mac_payload(token).encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+
+
+def mint_token(mission: str, op: str, scope: str, evidence_hash: str,
+               expires_utc: str, nonce: str | None = None,
+               key: bytes | None = None) -> dict:
+    """Mint a KEYED one-shot operator token (test/tooling stand-in).
+
+    The token is signed with the gate key (SWARM_GATE_KEY when ``key`` is
+    None). Without a key the mint refuses: an unsigned token could never pass
+    :func:`_validate_token`, so there is no unauthenticated mint path.
+    """
+    if key is None:
+        key = _gate_key()
+    if key is None:
+        raise ValueError(
+            f"cannot mint a signed token without {_GATE_KEY_ENV} (fail closed)"
+        )
+    token = {
+        "v": 1,
+        "mission": mission,
+        "operation_id": op,
+        "scope": scope,
+        "evidence_hash": evidence_hash,
+        "expires_utc": expires_utc,
+        "nonce": nonce or uuid.uuid4().hex,
+    }
+    token["mac"] = _token_mac(token, key)
+    return token
+
+
 def _validate_token(path: str | Path | None, mission: str, op: str,
                     evidence_entries: list[dict]) -> tuple[dict, str]:
     """Validate the operator one-shot token. Returns (parsed_token, token_sha256).
 
-    Raises ValueError with a refusal reason on every failure. The file content
-    is hashed only (canonical form); token content is never returned/recorded.
+    Raises ValueError with a refusal reason on every failure. The token is
+    REQUIRED to carry a ``nonce`` and a keyed ``mac`` over all token fields
+    (v/mission/op/scope/evidence_hash/expires_utc/nonce); with no gate key the
+    MAC cannot be verified and the token is REFUSED (fail closed). The file
+    content is hashed only (canonical form); token content is never
+    returned/recorded except the nonce, which the caller records so a consumed
+    one-shot token can never replay.
     """
     if not path:
         raise ValueError("operator token required")
@@ -462,6 +596,16 @@ def _validate_token(path: str | Path | None, mission: str, op: str,
         raise ValueError("token is not a JSON object")
     if token.get("v") != 1:
         raise ValueError("token v != 1")
+    key = _require_key()
+    nonce = token.get("nonce")
+    if not isinstance(nonce, str) or not nonce.strip():
+        raise ValueError("token nonce missing (one-shot token must carry a nonce)")
+    claimed_mac = token.get("mac")
+    expected_mac = _token_mac(token, key)
+    if not isinstance(claimed_mac, str) or not hmac.compare_digest(
+        claimed_mac, expected_mac
+    ):
+        raise ValueError("token MAC mismatch (unsigned/forged token refused)")
     if token.get("mission") != mission:
         raise ValueError(f"token bound to mission {token.get('mission')!r}, not {mission!r}")
     if token.get("operation_id") != op:
@@ -482,6 +626,23 @@ def _validate_token(path: str | Path | None, mission: str, op: str,
         )
     token_sha = _sha256_hex(_canon(token).encode())
     return token, token_sha
+
+
+def _consumed_nonces(records: list[dict]) -> set:
+    """Nonces already consumed by records in the chain (one-shot registry).
+
+    AUTHORIZED/EXECUTING/exception records append ``token_nonce`` to their
+    authority/exception envelope, so consumption is PERSISTENT in the keyed
+    chain: a copied token re-presented with the same nonce is refused even
+    when its file still exists.
+    """
+    consumed: set = set()
+    for record in records:
+        for envelope in ("authority", "exception"):
+            value = record.get(envelope)
+            if isinstance(value, dict) and value.get("token_nonce"):
+                consumed.add(value["token_nonce"])
+    return consumed
 
 
 # --------------------------------------------------------------------------
@@ -675,6 +836,7 @@ def transition(mission: str, op: str, phase: str, evidence_paths=None,
                 authority: dict | None = None
                 exception: dict | None = None
                 token_sha: str | None = None
+                token_nonce: str | None = None
                 if exception_path:
                     try:
                         _token, token_sha = _validate_token(
@@ -682,8 +844,15 @@ def transition(mission: str, op: str, phase: str, evidence_paths=None,
                         )
                     except ValueError as exc:
                         return False, {"error": f"exception token rejected: {exc}"}
+                    token_nonce = _token.get("nonce")
+                    if token_nonce in _consumed_nonces(records):
+                        return False, {
+                            "error": "token nonce already consumed (one-shot "
+                            "token replay refused)"
+                        }
                     exception = {
                         "token_sha256": token_sha,
+                        "token_nonce": token_nonce,
                         "reason": reason.strip(),
                         "granted_ts": _utcnow(),
                     }
@@ -694,8 +863,15 @@ def transition(mission: str, op: str, phase: str, evidence_paths=None,
                         )
                     except ValueError as exc:
                         return False, {"error": f"token rejected: {exc}"}
+                    token_nonce = _token.get("nonce")
+                    if token_nonce in _consumed_nonces(records):
+                        return False, {
+                            "error": "token nonce already consumed (one-shot "
+                            "token replay refused)"
+                        }
                     authority = {
                         "token_sha256": token_sha,
+                        "token_nonce": token_nonce,
                         "scope": op,
                         "expires_utc": _token.get("expires_utc"),
                     }
@@ -741,8 +917,8 @@ def transition(mission: str, op: str, phase: str, evidence_paths=None,
                     "exception": exception,
                     "prev": records[-1]["record_hash"] if records else None,
                 }
-                record["record_hash"] = _sha256_hex(
-                    _canon({k: v for k, v in record.items() if k != "record_hash"}).encode()
+                record["record_hash"] = _keyed_hash(
+                    {k: v for k, v in record.items() if k != "record_hash"}
                 )
 
                 # consume the token BEFORE appending (fail-closed direction: a
