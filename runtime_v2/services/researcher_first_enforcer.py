@@ -10,8 +10,11 @@ session before allowing any repair attempt to proceed.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
 import json
 import logging
+import os
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -19,6 +22,27 @@ from pathlib import Path
 from typing import Optional
 
 log = logging.getLogger(__name__)
+
+# Optional per-line ledger integrity key (RT round 10). When set, every
+# appended record line carries an HMAC suffix ``json|hmac_hex``; the loader
+# (tools/opencode_maint/researcher_first.load_ledger) verifies lines when the
+# key is set and REJECTS tampered lines. When UNSET the ledger stays plain
+# JSONL (append-only, no per-line MAC) and the writer records a header note so
+# the unkeyed state is never silent.
+LEDGER_KEY_ENV = "SWARM_RESEARCH_LEDGER_KEY"
+_UNKEYED_HEADER = (
+    "# unkeyed researcher-first ledger: SWARM_RESEARCH_LEDGER_KEY is not set; "
+    "lines carry no per-line HMAC (append-only audit trail only)"
+)
+
+
+def _ledger_key() -> bytes | None:
+    value = os.environ.get(LEDGER_KEY_ENV)
+    return value.encode("utf-8") if value else None
+
+
+def _line_mac(payload: str, key: bytes) -> str:
+    return hmac.new(key, payload.encode("utf-8"), hashlib.sha256).hexdigest()
 
 # Re-use the detector/validator from the existing researcher_first module
 from tools.opencode_maint.researcher_first import (
@@ -458,7 +482,16 @@ class ResearcherFirstEnforcer:
 
         async with self._ledger_lock:
             with open(self.ledger_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(record) + "\n")
+                payload = json.dumps(record)
+                key = _ledger_key()
+                if key is None:
+                    # Unkeyed ledger: record the absent-key state once so the
+                    # missing integrity layer is never silent (RT round 10).
+                    if not self.ledger_path.exists() or self.ledger_path.stat().st_size == 0:
+                        f.write(_UNKEYED_HEADER + "\n")
+                    f.write(payload + "\n")
+                else:
+                    f.write(payload + "|" + _line_mac(payload, key) + "\n")
 
         log.info("Recorded Researcher-first ledger entry: %s", record["id"])
 

@@ -27,10 +27,15 @@ USAGE
 from __future__ import annotations
 
 import argparse
+import hashlib
+import hmac
 import json
+import os
 import sys
 from dataclasses import dataclass, field
 from typing import Any
+
+LEDGER_KEY_ENV = "SWARM_RESEARCH_LEDGER_KEY"
 
 DISPOSITIONS = {"ACCEPTED", "REFUTED", "WITHDRAWN", "NOT_ESTABLISHED"}
 # Core fields that are ALWAYS required
@@ -188,13 +193,43 @@ def validate_record(raw: dict[str, Any]) -> list[str]:
     return errors
 
 
-def load_ledger(path: str) -> list[dict[str, Any]]:
+def load_ledger(path: str, hmac_key: bytes | None = None) -> list[dict[str, Any]]:
+    """Read a researcher-first JSONL ledger into dicts.
+
+    Integrity (RT round 10): when a key is available — the explicit
+    ``hmac_key`` argument, else the ``SWARM_RESEARCH_LEDGER_KEY`` environment
+    variable — every non-header line must carry the keyed per-line HMAC suffix
+    ``json|hmac_hex`` written by ``researcher_first_enforcer``; a missing,
+    malformed, or mismatched MAC is REJECTED with ``ValueError`` (a
+    direct-write forged line without the key cannot validate). ``#`` header
+    lines (e.g. the documented unkeyed-state note) are skipped. When no key is
+    configured the ledger is read as plain JSONL exactly as before.
+    """
+    if hmac_key is None:
+        value = os.environ.get(LEDGER_KEY_ENV)
+        hmac_key = value.encode("utf-8") if value else None
     out = []
     with open(path, "r", encoding="utf-8") as fh:
         for n, line in enumerate(fh, 1):
             line = line.strip()
             if not line:
                 continue
+            if line.startswith("#"):
+                continue  # documented header note
+            if hmac_key is not None:
+                sep = line.rfind("|")
+                if sep < 0 or len(line) - sep - 1 != 64:
+                    raise ValueError(
+                        f"line {n}: missing/invalid per-line HMAC (tampered or "
+                        "written without SWARM_RESEARCH_LEDGER_KEY)"
+                    )
+                payload, mac = line[:sep], line[sep + 1 :]
+                expected = hmac.new(
+                    hmac_key, payload.encode("utf-8"), hashlib.sha256
+                ).hexdigest()
+                if not hmac.compare_digest(expected, mac):
+                    raise ValueError(f"line {n}: per-line HMAC mismatch (tampered)")
+                line = payload
             try:
                 out.append(json.loads(line))
             except json.JSONDecodeError as exc:
