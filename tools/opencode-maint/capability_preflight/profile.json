@@ -55,6 +55,28 @@
       "name": "evidence",
       "required": true,
       "notes": "Check .opencode/evidence is writable via the preflight-probe dir."
+    },
+    {
+      "name": "gate_chain",
+      "required": false,
+      "notes": "research-gate journal chain present/valid. Verifies every <repo>/.opencode/evidence/*/gate/journal.jsonl (mission journal) with verify_chain; no journal present -> PASS with skip noted."
+    },
+    {
+      "name": "agent_permissions",
+      "required": true,
+      "notes": "Per-live-agent EFFECTIVE permission probe: parses .opencode/agents/*.md (excluding *.before-*) frontmatter permission blocks and .opencode/opencode.json policies; for each agent verifies the role-required capabilities from role_map against sanctioned execution channels that actually reach THIS repo (e.g. tester must have a pytest form reaching <repo>/tests/; a runner pytest-run rooted in another repo is a FAIL boundary). Configuration that cannot be fully evaluated -> FAIL with NOT-ESTABLISHED evidence (fail-closed).",
+      "role_map": {
+        "architect": ["read_repo"],
+        "tester": ["read_repo", "pytest_this_repo"],
+        "evidence-recorder": ["read_repo", "write_evidence"],
+        "implementer": ["shell", "git", "edit"],
+        "repairer": ["shell", "git", "edit"],
+        "orchestrator": ["shell", "git", "edit"],
+        "researcher": ["read_repo", "runner_ops"],
+        "reviewer": ["read_repo", "run_scanners"],
+        "security-reviewer": ["read_repo", "run_scanners"],
+        "qwen": ["read_repo", "bound_model"]
+      }
     }
   ]
 }
