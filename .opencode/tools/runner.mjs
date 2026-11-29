@@ -1,19 +1,46 @@
 #!/usr/bin/env node
 // OAEP fleet bounded runner (hardened Phase 1 implementation).
 //
-// Fixed allowlist of operations targeting ONLY the hardcoded OAEP remediation
-// repository (`C:\Users\rober\Projects\oaep-v4-remediation`) and explicit
-// evidence paths. Zero environment-variable overrides for roots (`OAEP_REPO`
-// is deliberately ignored).
+// ROUND-9 ROOT REPAIR (operator-authorized, grants #5/#8; root-cause evidence:
+// round-8 real preflight, commit deff6d6a). LOAD-BEARING for the per-agent
+// capability preflight (tools/opencode-maint/capability_preflight/preflight.py),
+// whose agent_permissions probe resolves the first `const ROOT` literal in this
+// file against the repo the probe runs for.
 //
-// Operations (7):
-//   sha256 <filePath>             hash regular non-reparse file under readable roots / allowlisted files
-//   git-rev-parse [HEAD|ROOT]     `git -C <ROOT> rev-parse HEAD` (fsmonitor/hooks disabled, scrubbed env)
-//   git-status [ROOT]             `git -C <ROOT> status --short` (fsmonitor/hooks disabled, scrubbed env)
-//   git-status-summary [ROOT]     bounded branch, HEAD, counts, and sample paths via `--porcelain=v1`
-//   list [dir]                    list allowed roots (0 args) or non-reparse directory entries (capped at 200)
-//   pytest-collect [rel|abs.py]   collect tests in OAEP_TESTS with isolated basetemp and no cache writes
-//   pytest-run [rel|abs.py]       run tests in OAEP_TESTS with isolated basetemp and no cache writes
+// Defects repaired (one shared root cause — the old single hardcoded OAEP
+// default at line 47):
+//   RT-B1      bounded read-only agents (researcher/reviewer/security-reviewer)
+//              could not reach THIS repo via the runner (rooted in uaep repo)
+//   tester-blocked  tester's runner pytest-run resolved to oaep-v4-remediation,
+//              so the runner carried no sanctioned channel into this repo's tests
+//
+// Design (minimal, fail-closed, auditable):
+//   - ROOT       = v-horseshoe-v2  (this repo's own fleet default; the agent
+//                 permission forms invoke this runner WITHOUT --root, so the
+//                 default MUST be this repo for those channels to be effective)
+//   - OAEP_ROOT  = oaep-v4-remediation (still fully supported; see --root)
+//   - ALLOWED_ROOTS = strict allowlist of exactly the two roots above.
+//   - Override: `--root <path>` as the FIRST argument, or the environment
+//     variable RUNNER_ROOT. Accepted ONLY when it normalizes to an entry in
+//     ALLOWED_ROOTS; anything else is REFUSED with exit 3 and a message naming
+//     the violation, BEFORE any operation executes (fail-closed).
+//   - Containment: every path-resolving op (pytest-collect/run, sha256,
+//     git-status, git-status-summary, list, git-rev-parse) confines resolved
+//     paths to the SELECTED root, plus the fixed allowlisted evidence path
+//     C:\Users\rober\Projects\v-horseshoe-v2\.opencode\evidence. No op may
+//     escape the selected root via relative paths.
+//   - `--list-roots` prints ONLY the two allowlisted root paths.
+//
+// Operations (9):
+//   --list-roots                print the allowlisted root repository paths
+//   sha256 <filePath>           hash regular non-reparse file under readable roots / allowlisted files
+//   git-rev-parse [HEAD|ROOT]   `git -C <ROOT> rev-parse HEAD` (fsmonitor/hooks disabled, scrubbed env)
+//   git-status [ROOT]           `git -C <ROOT> status --short` (fsmonitor/hooks disabled, scrubbed env)
+//   git-status-summary [ROOT]   bounded branch, HEAD, counts, and sample paths via `--porcelain=v1`
+//   list [dir]                  list selected root (0 args) or non-reparse directory entries (capped at 200)
+//   pytest-collect [rel|abs.py] collect tests under <selected>/tests with isolated basetemp, no cache writes
+//   pytest-run [rel|abs.py]     run tests under <selected>/tests with isolated basetemp, no cache writes
+//   http-get <url>              read-only GET to allowlisted 127.0.0.1:8001 paths (see below)
 //
 // Output contract: writes exactly ONE JSON line to stdout and exits 0:
 //   {"op","argv","cwd","exit","stdout","stderr"}
@@ -21,6 +48,7 @@
 //   0 success | 1 unknown op | 2 usage/malformed/type/too-large
 //   3 scope violation, traversal, reparse point, hard-link, or secret name
 //   4 missing/unresolvable path or I/O error | -1 spawn failure or timeout
+// A refused root override exits 3 (non-zero) with the message in stderr.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -39,56 +67,137 @@ import {
   writeSync,
 } from "node:fs";
 import path from "node:path";
+import http from "node:http";
 
-const [op, ...args] = process.argv.slice(2);
+// ---- Round-9 root selection (operator-authorized runner repair #5/#8). ----
+// The FIRST `const ROOT` literal in this file is what the capability preflight
+// (tools/opencode-maint/capability_preflight/preflight.py) statically resolves
+// as this runner's repository root. This runner lives in v-horseshoe-v2 and its
+// sanctioned agent forms carry no --root flag, so ROOT (the selected default)
+// MUST be this repo for bounded agents' channels to reach this repo's tests.
+const ROOT = "C:/Users/rober/Projects/v-horseshoe-v2";
 
-// ---- Hardcoded constants ONLY. Zero env-var root override (A1). -----------
-const ROOT = "C:\\Users\\rober\\Projects\\oaep-v4-remediation";
-const DOCS = path.win32.join(ROOT, "docs");
-const PLATFORM = path.win32.join(ROOT, "platform");
+// Strict allowlist of permitted root repositories (exact paths as they exist
+// on this machine). An override is honored ONLY when it normalizes to one of
+// these two entries; anything else is refused before any op executes.
+// NOTE: literal forward-slash form is REQUIRED: the capability preflight
+// normalizes the first `const ROOT` literal via _norm_path(), so a JS-escaped
+// backslash form ("C:\\Users\\...") would normalize to c://users//... and can
+// never compare equal to the repo root c:/users/...
+const OAEP_ROOT = "C:/Users/rober/Projects/oaep-v4-remediation";
+const ALLOWED_ROOTS = [ROOT, OAEP_ROOT];
+
+// Root override channels (see header): `--root <path>` as the FIRST argument,
+// or the RUNNER_ROOT environment variable. Fail-closed: a present override
+// that is not allowlisted is REFUSED (exit 3) naming the violation.
+const argvRaw = process.argv.slice(2);
+let rootOverride = null;
+let argvRest = argvRaw;
+if (argvRaw[0] === "--root") {
+  rootOverride = argvRaw[1];
+  argvRest = argvRaw.slice(2);
+} else if (
+  argvRaw[0] !== undefined &&
+  typeof argvRaw[0] === "string" &&
+  argvRaw[0].indexOf("--root=") === 0
+) {
+  rootOverride = argvRaw[0].slice("--root=".length);
+  argvRest = argvRaw.slice(1);
+} else if (process.env.RUNNER_ROOT !== undefined) {
+  rootOverride = process.env.RUNNER_ROOT;
+}
+const [op, ...args] = argvRest;
+
+// `--list-roots` may be given as a bare flag-op (no --root prefix needed).
+const LIST_ROOTS_FLAG = op === "--list-roots" || op === "list-roots";
+
+function refuseRoot(reason) {
+  const line =
+    JSON.stringify({
+      op: op ?? "none",
+      argv: argvRaw,
+      cwd: process.cwd(),
+      exit: 3,
+      stdout: "",
+      stderr: reason,
+    }) + "\n";
+  writeSync(1, line);
+  process.exit(3);
+}
+
+// Resolve SELECTED (used by every derived constant below). Runs BEFORE any op.
+let SELECTED;
+(function selectRootNow() {
+  if (rootOverride === null) {
+    SELECTED = ROOT;
+    return;
+  }
+  if (typeof rootOverride !== "string" || rootOverride.length === 0) {
+    refuseRoot("refused: malformed --root override (empty value)");
+  }
+  if (badToken(rootOverride)) {
+    refuseRoot("refused: malformed root override: " + rootOverride);
+  }
+  if (hasDotDotSegment(rootOverride)) {
+    refuseRoot("refused: root override traversal '..' not permitted");
+  }
+  const wanted = normalizeWin(rootOverride);
+  const hit = ALLOWED_ROOTS.find((r) => normalizeWin(r) === wanted);
+  if (!hit) {
+    refuseRoot(
+      "refused: root override not in ALLOWED_ROOTS: " + rootOverride +
+      " (allowed: " + ALLOWED_ROOTS.join(", ") + ")"
+    );
+  }
+  SELECTED = hit;
+})();
+
+// ---- Derived path constants (from the SELECTED root; round-9 containment). -
+const DOCS = path.win32.join(SELECTED, "docs");
+const PLATFORM = path.win32.join(SELECTED, "platform");
 const SCRIPTS = path.win32.join(PLATFORM, "scripts");
-const OAEP_TESTS = path.win32.join(ROOT, "tests");
-const MISSIONS = path.win32.join(ROOT, "missions");
-const OAEP_EVIDENCE = path.win32.join(ROOT, "evidence");
-const OAEP_OPENCODE_EVIDENCE = path.win32.join(ROOT, ".opencode", "evidence");
+const ROOT_TESTS = path.win32.join(SELECTED, "tests");
+const MISSIONS = path.win32.join(SELECTED, "missions");
+const ROOT_EVIDENCE = path.win32.join(SELECTED, "evidence");
+const ROOT_OPENCODE_EVIDENCE = path.win32.join(SELECTED, ".opencode", "evidence");
 const V2_EVIDENCE = "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\.opencode\\evidence";
 
 const SELF_RUNNER = "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\.opencode\\tools\\runner.mjs";
-const OAEP_RUNNER = path.win32.join(ROOT, "tools", "runner.mjs");
-const OAEP_PYTEST_INI = path.win32.join(ROOT, "pytest.ini");
-const OAEP_PACKAGE_JSON = path.win32.join(ROOT, "package.json");
+const ROOT_RUNNER = path.win32.join(SELECTED, "tools", "runner.mjs");
+const ROOT_PYTEST_INI = path.win32.join(SELECTED, "pytest.ini");
+const ROOT_PACKAGE_JSON = path.win32.join(SELECTED, "package.json");
 
 const READABLE_DIRS = [
   DOCS,
   PLATFORM,
   SCRIPTS,
-  OAEP_TESTS,
+  ROOT_TESTS,
   MISSIONS,
-  OAEP_EVIDENCE,
-  OAEP_OPENCODE_EVIDENCE,
+  ROOT_EVIDENCE,
+  ROOT_OPENCODE_EVIDENCE,
   V2_EVIDENCE,
 ];
 
 const ALLOWLISTED_FILES = [
   SELF_RUNNER,
-  OAEP_RUNNER,
-  OAEP_PYTEST_INI,
-  OAEP_PACKAGE_JSON,
+  ROOT_RUNNER,
+  ROOT_PYTEST_INI,
+  ROOT_PACKAGE_JSON,
 ];
 
 const DENIED_SUBTREES = [
   path.win32.join(PLATFORM, "data"),
-  path.win32.join(ROOT, ".git"),
-  path.win32.join(ROOT, "node_modules"),
-  path.win32.join(ROOT, ".venv"),
-  path.win32.join(OAEP_TESTS, "__pycache__"),
+  path.win32.join(SELECTED, ".git"),
+  path.win32.join(SELECTED, "node_modules"),
+  path.win32.join(SELECTED, ".venv"),
+  path.win32.join(ROOT_TESTS, "__pycache__"),
 ];
 
 const DENIED_SEGMENT_NAMES = new Set([".git", "node_modules", ".venv", "__pycache__"]);
 
 const GIT = "C:\\Program Files\\Git\\cmd\\git.exe";
 const PYTHON_CANDIDATES = [
-  path.win32.join(ROOT, ".venv", "Scripts", "python.exe"),
+  path.win32.join(SELECTED, ".venv", "Scripts", "python.exe"),
   "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\.venv\\Scripts\\python.exe",
 ];
 const TEMP_OPENCODE_DIR = "C:\\Users\\rober\\AppData\\Local\\Temp\\opencode";
@@ -99,6 +208,7 @@ const MAX_LIST_ENTRIES = 200;
 const RUN_TIMEOUT_MS = 120000;
 const GIT_TIMEOUT_MS = 60000;
 const OPS = [
+  "list-roots",
   "sha256",
   "git-rev-parse",
   "git-status",
@@ -106,7 +216,39 @@ const OPS = [
   "list",
   "pytest-collect",
   "pytest-run",
+  "http-get",
 ];
+
+
+// ---- http-get (read-only runtime capability) ------------------------------
+// Exact allowlist. A GET is not assumed read-only: every path here was inspected.
+// /tools/execute (POST) and /generate (POST) are unreachable BY CONSTRUCTION:
+// this op only ever issues method GET and only accepts the paths below.
+// Broker routes (9) + original routes (4) = 13 paths. Port 8001 = broker.
+const HTTP_ALLOWED_PORTS = new Set(["8001"]);
+const HTTP_ALLOWED_PATHS = new Set(["/health", "/readyz", "/status", "/router", "/critic", "/tools", "/timeline", "/control/overview", "/agents", "/agents/models", "/traces/summary", "/control/permissions", "/features/healing-policy"]);
+const HTTP_TIMEOUT_MS = 5000;
+const HTTP_MAX_BYTES = 1024 * 1024;
+const HTTP_PREFIX_BYTES = 2048;
+
+// Redact sensitive values from response bodies and headers.
+// Covers: JSON key/value pairs with token/key/secret/password/authorization/cookie names,
+// Bearer tokens, X-API-Key values, and high-entropy strings (32+ chars).
+function redact(s) {
+  let out = String(s);
+  // JSON key/value redaction
+  out = out.replace(
+    /("(?:[A-Za-z0-9_]*(?:token|key|secret|password|authorization|cookie)[A-Za-z0-9_]*)"\s*:\s*)"[^"]*"/gi,
+    '$1"[REDACTED]"',
+  );
+  // Bearer token redaction
+  out = out.replace(/("Authorization"\s*:\s*")Bearer\s+[A-Za-z0-9\-_=.]+/gi, '$1Bearer [REDACTED]');
+  // X-API-Key redaction
+  out = out.replace(/("X-API-Key"\s*:\s*")[A-Za-z0-9\-_]{32,}/gi, '$1[REDACTED]');
+  // High-entropy token-like strings (32+ chars, base64url-ish)
+  out = out.replace(/\b[A-Za-z0-9\-_]{40,}\b/g, '[REDACTED]');
+  return out;
+}
 
 // ---- Output contract ------------------------------------------------------
 function emit(code, stdout, stderr, argv = op === undefined ? [] : [op, ...args]) {
@@ -334,7 +476,7 @@ function resolvePython() {
 }
 
 function validateGitRoot() {
-  const walk = noReparseWalk(ROOT);
+  const walk = noReparseWalk(SELECTED);
   if (!walk.ok) emit(walk.code, "", walk.reason);
   if (!existsSync(path.win32.join(walk.real, ".git"))) {
     emit(4, "", "git repository marker missing");
@@ -350,24 +492,38 @@ function validateExactRootArg(t) {
   if (badToken(t)) emit(2, "", "refused: malformed path token");
   if (hasDotDotSegment(t)) emit(3, "", "refused: path traversal '..' not permitted");
   const resolved = path.win32.resolve(t);
-  if (normalizeWin(resolved) !== normalizeWin(ROOT)) {
-    emit(3, "", "refused: path outside authorised repository root");
+  if (!ALLOWED_ROOTS.some((r) => normalizeWin(r) === normalizeWin(resolved))) {
+    emit(3, "", "refused: path outside authorised repository roots");
   }
 }
 
 // ---- Operations -----------------------------------------------------------
+if (LIST_ROOTS_FLAG) {
+  const line =
+    JSON.stringify({ op: "list-roots", allowedRoots: ALLOWED_ROOTS }) + "\n";
+  writeSync(1, line);
+  process.exit(0);
+}
+
 if (!op) {
-  emit(2, "", "usage: runner.mjs <sha256|git-rev-parse|git-status|git-status-summary|list|pytest-collect|pytest-run> [arg]");
+  emit(2, "", "usage: runner.mjs [--root <allowlisted-repo>] <--list-roots|sha256|git-rev-parse|git-status|git-status-summary|list|pytest-collect|pytest-run|http-get> [arg]");
 }
 
 switch (op) {
+  case "list-roots": {
+    if (args.length !== 0) emit(2, "", "usage: list-roots");
+    emit(0, JSON.stringify({ op: "list-roots", allowedRoots: ALLOWED_ROOTS }), "");
+    break;
+  }
   case "list": {
     if (args.length === 0) {
       emit(
         0,
         JSON.stringify({
           ops: OPS,
-          root: ROOT,
+          op: "list",
+          root: SELECTED,
+          allowedRoots: ALLOWED_ROOTS,
           readableDirs: READABLE_DIRS,
           allowlistedFiles: ALLOWLISTED_FILES,
         }),
@@ -619,11 +775,11 @@ switch (op) {
   case "pytest-collect":
   case "pytest-run": {
     if (args.length > 1) emit(2, "", "usage: " + op + " [relative-or-canonical-py-under-tests]");
-    const testsWalk = noReparseWalk(OAEP_TESTS);
+    const testsWalk = noReparseWalk(ROOT_TESTS);
     if (!testsWalk.ok) emit(testsWalk.code, "", testsWalk.reason);
-    const rootWalk = noReparseWalk(ROOT);
+    const rootWalk = noReparseWalk(SELECTED);
     if (!rootWalk.ok) emit(rootWalk.code, "", rootWalk.reason);
-    const iniWalk = noReparseWalk(OAEP_PYTEST_INI);
+    const iniWalk = noReparseWalk(ROOT_PYTEST_INI);
     if (!iniWalk.ok) emit(iniWalk.code, "", iniWalk.reason);
 
     let target = testsWalk.real;
@@ -631,16 +787,23 @@ switch (op) {
       const t = args[0];
       if (badToken(t)) emit(2, "", "refused: malformed test path token");
       if (hasDotDotSegment(t)) emit(3, "", "refused: path traversal '..' not permitted");
+      // Relative test args are accepted in BOTH shapes: bare filename
+      // ("test_x.py" -> resolved against <selected>/tests, the historical
+      // contract) and root-relative ("tests/test_x.py" -> resolved against the
+      // selected root). Either way the resolved path MUST stay strictly inside
+      // <selected>/tests (containment is preserved; nothing else is reachable).
+      const fromTests = path.win32.resolve(testsWalk.real, t);
+      const fromRoot = path.win32.resolve(rootWalk.real, t);
       const candidate = path.win32.isAbsolute(t)
         ? path.win32.resolve(t)
-        : path.win32.resolve(testsWalk.real, t);
+        : (existsSync(fromTests) ? fromTests : fromRoot);
       if (!strictlyInside(testsWalk.real, candidate)) {
-        emit(3, "", "refused: test path outside OAEP_TESTS");
+        emit(3, "", "refused: test path outside selected root tests");
       }
       const walk = noReparseWalk(candidate);
       if (!walk.ok) emit(walk.code, "", walk.reason);
       if (!strictlyInside(testsWalk.real, walk.real) || isDeniedPath(walk.real)) {
-        emit(3, "", "refused: canonical test path outside OAEP_TESTS");
+        emit(3, "", "refused: canonical test path outside selected root tests");
       }
       let lst;
       try {
@@ -694,6 +857,106 @@ switch (op) {
         /* ignore cleanup errors */
       }
     }
+    break;
+  }
+
+  case "http-get": {
+    if (args.length !== 1) emit(2, "", "usage: http-get http://127.0.0.1:<port><path>");
+    const raw = args[0];
+    if (typeof raw !== "string" || raw.length === 0 || raw.length > 512)
+      emit(2, "", "refused: bad url length");
+    if (/[\u0000-\u001f\u007f]/.test(raw)) emit(2, "", "refused: control chars");
+    // Reject every alternate host spelling BEFORE parsing: the WHATWG URL parser
+    // canonicalises numeric IPv4 forms (e.g. http://2130706433:8000) to 127.0.0.1,
+    // so a parsed-host check alone is bypassable.
+    if (!raw.startsWith("http://127.0.0.1:"))
+      emit(3, "", "refused: url must start with http://127.0.0.1:");
+    if (raw.includes("@")) emit(3, "", "refused: userinfo not permitted");
+    if (raw.includes("?") || raw.includes("#"))
+      emit(3, "", "refused: query/fragment not permitted");
+    if (raw.includes("\\")) emit(3, "", "refused: backslash not permitted");
+    if (raw.includes("..")) emit(3, "", "refused: traversal not permitted");
+    if (/%2e|%2E|%25|%2f|%2F/.test(raw))
+      emit(3, "", "refused: percent-encoded path not permitted");
+    let u;
+    try {
+      u = new URL(raw);
+    } catch {
+      emit(2, "", "refused: malformed url");
+    }
+    if (u.protocol !== "http:") emit(3, "", "refused: http only");
+    if (u.hostname !== "127.0.0.1") emit(3, "", "refused: host not allowlisted");
+    if (!HTTP_ALLOWED_PORTS.has(u.port)) emit(3, "", "refused: port not allowlisted");
+    if (!HTTP_ALLOWED_PATHS.has(u.pathname)) emit(3, "", "refused: path not allowlisted");
+    if (u.search || u.hash || u.username || u.password)
+      emit(3, "", "refused: url components not permitted");
+
+    const caller = process.env.OPENCODE_AGENT || null;
+    const sessionId = process.env.OPENCODE_SESSION_ID || null;
+    // Hash session_id in output to prevent credential leakage (broker treats it as bearer)
+    const sessionIdHash = sessionId ? createHash("sha256").update(sessionId).digest("hex").slice(0, 16) : null;
+    const started = Date.now();
+    let done = false;
+    const finish = (status, err, buf) => {
+      if (done) return;
+      done = true;
+      const body = buf ? buf.toString("utf8") : "";
+      emit(
+        0,
+        JSON.stringify({
+          url: raw,
+          method: "GET",
+          caller,
+          session_id_hash: sessionIdHash,
+          status,
+          error: err,
+          bytes: buf ? buf.length : 0,
+          body_sha256: buf
+            ? createHash("sha256").update(buf).digest("hex")
+            : null,
+          body_prefix: redact(body.slice(0, HTTP_PREFIX_BYTES)),
+          elapsed_ms: Date.now() - started,
+          redirect_followed: false,
+          utc: new Date().toISOString(),
+        }),
+        "",
+      );
+    };
+    const req = http.request(
+      {
+        host: "127.0.0.1",
+        port: Number(u.port),
+        path: u.pathname,
+        method: "GET",
+        agent: false,
+        headers: {
+          Accept: "application/json",
+          "X-OpenCode-Session-ID": sessionId || "",
+          "X-OpenCode-Agent": caller || "",
+        },
+      },
+      (res) => {
+        const chunks = [];
+        let bytes = 0;
+        res.on("data", (c) => {
+          bytes += c.length;
+          if (bytes > HTTP_MAX_BYTES) {
+            res.destroy();
+            finish(null, "response too large");
+            return;
+          }
+          chunks.push(c);
+        });
+        res.on("end", () => finish(res.statusCode ?? 0, null, Buffer.concat(chunks)));
+        res.on("error", (e) => finish(null, String(e.code || e.message)));
+      },
+    );
+    req.setTimeout(HTTP_TIMEOUT_MS, () => {
+      req.destroy();
+      finish(null, "timeout");
+    });
+    req.on("error", (e) => finish(null, String(e.code || e.message)));
+    req.end();
     break;
   }
 

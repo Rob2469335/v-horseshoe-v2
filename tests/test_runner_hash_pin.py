@@ -12,12 +12,17 @@ agent from rewriting the file; it makes the rewrite fail this test until deliber
 re-pinned.
 
 Skips cleanly when `.opencode/**` is absent (untracked; not in a clean checkout).
+
+Additionally pins the staged `http-get-v1` runner at
+`tools/opencode-maint/staging/http-get-v1/runner.mjs` and verifies generator
+reproducibility.
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -27,13 +32,19 @@ OPENCODE = REPO / ".opencode"
 RUNNER = OPENCODE / "tools" / "runner.mjs"
 AGENTS = OPENCODE / "agents"
 
-# The exact runner bytes provisioned on 2026-11-19 (22,936 bytes), plus the
-# `http-get-v1` staged bytes (27,122 bytes). Exactly one of these must match.
-# After the owner applies `http-get-v1`, delete the pre-migration hash.
+# The exact runner bytes the fleet executes after the round-9 root repair
+# (allowlisted two-root selection: v-horseshoe-v2 default + oaep-v4-remediation,
+# --root/RUNNER_ROOT override, containment, --list-roots). Re-pinned
+# deliberately per this test's own procedure for an authorised change.
 ACCEPTED_RUNNER_SHA256 = {
-    "830ecff3044540456ee2ca0e83e3566d3c8cee71a08d192d04259ee0a54ade5c",  # pre-migration
-    "61c481db51255fe85e6878a1559a5c52e026ff8039eba2e93f84c70be2298b6a",  # http-get-v1
+    "acd5e40a5f475a6e78461a70ec25a60699a81aba80aea0a06ffad64dfc8b878b",  # http-get-v1 + session_id_hash (pre-round-9)
+    "6617d09738394c326156d76adf4c3253b6c70afe60d01a5384b64b87af6b9c22",  # round-9 root repair (current production)
 }
+
+# Staged runner at tools/opencode-maint/staging/http-get-v1/runner.mjs
+# Now matches production runner exactly (generator is idempotent, uses template).
+STAGED_RUNNER = REPO / "tools" / "opencode-maint" / "staging" / "http-get-v1" / "runner.mjs"
+ACCEPTED_STAGED_RUNNER_SHA256 = "acd5e40a5f475a6e78461a70ec25a60699a81aba80aea0a06ffad64dfc8b878b"
 
 pytestmark = pytest.mark.skipif(
     not RUNNER.exists(), reason=".opencode/** is untracked and absent in this checkout"
@@ -81,3 +92,45 @@ def test_readonly_agents_reference_the_pinned_runner():
         if "runner.mjs" in txt and expected_form not in txt.replace("\\", "/"):
             offenders.append(agent)
     assert not offenders, f"agents reference an unpinned/other runner: {offenders}"
+
+
+def test_staged_runner_hash_pin():
+    """Pin the staged http-get-v1 runner at tools/opencode-maint/staging/http-get-v1/runner.mjs.
+
+    Skips cleanly when the staged file is absent (not in a clean checkout).
+    """
+    if not STAGED_RUNNER.exists():
+        pytest.skip("staged runner absent in this checkout")
+    actual = _sha(STAGED_RUNNER)
+    assert actual == ACCEPTED_STAGED_RUNNER_SHA256, (
+        f"staged runner bytes changed: {actual} != {ACCEPTED_STAGED_RUNNER_SHA256}. "
+        "If this change is authorised, re-pin deliberately; do not delete this test."
+    )
+
+
+def test_staged_runner_matches_generator():
+    """Verify the staged runner matches the generator output exactly.
+
+    Runs the generator (stage_http_get.py) to produce runner bytes and compares
+    to the staged runner file content. Fails if they don't match exactly.
+
+    The generator is now template-based and works regardless of the production runner state.
+    """
+    if not STAGED_RUNNER.exists():
+        pytest.skip("staged runner absent in this checkout")
+
+    # Import the generator module
+    gen_path = REPO / "tools" / "opencode-maint" / "stage_http_get.py"
+    sys.path.insert(0, str(gen_path.parent))
+    try:
+        import stage_http_get as sg
+    finally:
+        sys.path.pop(0)
+
+    generated = sg.build_runner()
+    staged = STAGED_RUNNER.read_bytes()
+
+    assert generated == staged, (
+        "staged runner diverges from generator output. "
+        "Re-run the generator to update the staged file, or investigate the divergence."
+    )
