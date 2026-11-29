@@ -113,6 +113,52 @@ class AgentRuntime:
         """
         capability_name = capability_name.lower().strip()
 
+        # mcp:<server>:<tool> — delegate to the runtime_v2 pre-action
+        # authorization gate (run()), so the SAME policy (time-boxed trust
+        # grants, DENY-final, ALWAYS_CONFIRM, SWARM_F1_OFFLINE_MCP) governs the
+        # legacy /tools/execute path. The capability NAME is authoritative: the
+        # server/tool are parsed from the name, never taken from the caller
+        # payload. Unregistered server/tool = not found (KeyError -> 404).
+        if capability_name.startswith("mcp:"):
+            parts = capability_name.split(":")
+            if len(parts) != 3:
+                raise KeyError(capability_name)
+
+            # FRESH non-spawning registration read: only tools the manager has
+            # ACTUALLY loaded may be called; anything else is not found.
+            from runtime_v2.services.tool_executor import get_loaded_mcp_tools
+
+            lookup = {f"{t['server']}:{t['name']}" for t in get_loaded_mcp_tools()}
+            if f"{parts[1]}:{parts[2]}" not in lookup:
+                raise KeyError(capability_name)
+
+            mcp_payload = {
+                "server": parts[1],
+                "tool": parts[2],
+                "arguments": payload if isinstance(payload, dict) else {},
+            }
+            from runtime_v2.services.tool_executor import run as run_tool
+
+            result = await run_tool("mcp", mcp_payload, run_id="tools-execute")
+
+            # Map the ACTUAL run() contract (runtime_v2/services/tool_executor.py
+            # run()): a DENY outcome or the approval-flow outcome (status
+            # "confirmation_required" — no dispatch happened) both mean human
+            # approval is required -> ApprovalRequiredError -> 403. A dispatched
+            # result (ok True, or ok False carrying a tool-level error) is
+            # returned as-is. run() never propagates a manager-level KeyError —
+            # its dispatch folds that into an error envelope, and the
+            # registration check above already turned unknown server/tool into
+            # 404 before dispatch.
+            if isinstance(result, dict) and (
+                result.get("authorization") == "DENY"
+                or result.get("status") == "confirmation_required"
+            ):
+                from swarm_os.exceptions import ApprovalRequiredError
+
+                raise ApprovalRequiredError(capability_name, mcp_payload)
+            return result
+
         # Enforce approval policy
         if self.is_state_changing(capability_name, payload):
             approved = False
@@ -130,10 +176,10 @@ class AgentRuntime:
                 raise ApprovalRequiredError(capability_name, payload)
 
         if capability_name not in self._active_tools:
-            raise RuntimeError(
-                f"Tool '{capability_name}' is disabled. "
-                f"Active tools: {list(self._active_tools)}"
-            )
+            # Unknown/disabled capability = not found (KeyError maps to 404 in
+            # the /tools/execute route). A 500 for a simple unknown name would
+            # conceal the boundary between "does not exist" and "failed".
+            raise KeyError(capability_name)
 
         # Audit Correction: cache_key must be passed through to tool executor loop explicitly!
         return await self.tool_executor.execute_tool(

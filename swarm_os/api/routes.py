@@ -425,6 +425,8 @@ async def get_tool_policy(tool: str, action: Optional[str] = None):
     dependencies=[Depends(verify_agent_scope)],
 )
 async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)):
+    from swarm_os.exceptions import ApprovalRequiredError
+
     if hasattr(runtime, "agent_runtime") and runtime.agent_runtime is not None:
         try:
             result = await runtime.agent_runtime.call_tool(
@@ -434,6 +436,8 @@ async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)
                 result = result.model_dump()
             elif hasattr(result, "dict"):
                 result = result.dict()
+            if payload.capability.startswith("mcp:"):
+                _emit_mcp_audit(runtime, payload.capability, result)
             return ToolExecuteResponse(
                 status="success", capability=payload.capability, data=result
             )
@@ -441,6 +445,10 @@ async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)
             raise HTTPException(
                 status_code=404, detail=f"Capability '{payload.capability}' not found"
             )
+        except ApprovalRequiredError as exc:
+            if payload.capability.startswith("mcp:"):
+                _emit_mcp_denial_audit(runtime, payload.capability, exc)
+            raise HTTPException(status_code=403, detail="approval required")
         except Exception:
             log.exception("Tool execution failed in agent_runtime.call_tool")
             raise HTTPException(status_code=500, detail="Tool execution failed")
@@ -452,6 +460,8 @@ async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)
                 result = result.model_dump()
             elif hasattr(result, "dict"):
                 result = result.dict()
+            if payload.capability.startswith("mcp:"):
+                _emit_mcp_audit(runtime, payload.capability, result)
             return ToolExecuteResponse(
                 status="success", capability=payload.capability, data=result
             )
@@ -459,12 +469,108 @@ async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)
             raise HTTPException(
                 status_code=404, detail=f"Capability '{payload.capability}' not found"
             )
+        except ApprovalRequiredError as exc:
+            if payload.capability.startswith("mcp:"):
+                _emit_mcp_denial_audit(runtime, payload.capability, exc)
+            raise HTTPException(status_code=403, detail="approval required")
         except Exception:
             log.exception("Tool execution failed in runtime.call_tool")
             raise HTTPException(status_code=500, detail="Tool execution failed")
 
     raise HTTPException(
         status_code=501, detail="tool execution not implemented in this runtime"
+    )
+
+
+def _mcp_parts(capability: str) -> tuple[str, str]:
+    parts = capability.split(":")
+    return (parts[1], parts[2]) if len(parts) == 3 else ("", "")
+
+
+def _append_event(runtime: Any, envelope: Any) -> None:
+    """Append an audit envelope to runtime.event_store; never break the response."""
+    try:
+        store = getattr(runtime, "event_store", None)
+        if store is None or not hasattr(store, "append"):
+            return
+        store.append(envelope)
+    except Exception:  # noqa: BLE001 - audit must never fail the call
+        log.exception("Failed to record mcp audit event")
+
+
+def _emit_mcp_audit(runtime: Any, capability: str, result: Any) -> None:
+    """Audit an ALLOWED/executed mcp:* invocation on the legacy surface.
+
+    Event types match the runtime_v2 agent-loop audit vocabulary
+    (authorization + tool_result) so the operator's audit round trip can join
+    this surface with the agent loop by run_id="tools-execute".
+    """
+    from swarm_os.events.envelope import EventEnvelope
+
+    server, tool = _mcp_parts(capability)
+    if not server or not tool:
+        return
+    policy = result.get("authorization") if isinstance(result, dict) else None
+    _append_event(
+        runtime,
+        EventEnvelope.create(
+            event_type="authorization",
+            source="tools_execute",
+            payload={
+                "capability": capability,
+                "server": server,
+                "tool": tool,
+                "decision": "allowed",
+                "policy": policy or "ALLOW",
+                "run_id": "tools-execute",
+            },
+        ),
+    )
+    ok = bool(result.get("ok", True)) if isinstance(result, dict) else True
+    tool_payload = {
+        "capability": capability,
+        "server": server,
+        "tool": tool,
+        "ok": ok,
+        "run_id": "tools-execute",
+    }
+    if isinstance(result, dict) and result.get("error"):
+        tool_payload["error"] = str(result["error"])[:200]
+    _append_event(
+        runtime,
+        EventEnvelope.create(
+            event_type="tool_result", source="tools_execute", payload=tool_payload
+        ),
+    )
+
+
+def _emit_mcp_denial_audit(runtime: Any, capability: str, exc: Exception) -> None:
+    """Audit an mcp:* call that required/demanded approval (-> 403).
+
+    The legacy ApprovalRequiredError does not carry the underlying policy
+    (DENY vs CONFIRM), so the route records the conservative CONFIRM label per
+    the audit contract; decision reflects the 403 the caller received.
+    """
+    from swarm_os.events.envelope import EventEnvelope
+
+    server, tool = _mcp_parts(capability)
+    if not server or not tool:
+        return
+    _append_event(
+        runtime,
+        EventEnvelope.create(
+            event_type="authorization",
+            source="tools_execute",
+            payload={
+                "capability": capability,
+                "server": server,
+                "tool": tool,
+                "decision": "approval_required",
+                "policy": "CONFIRM",
+                "run_id": "tools-execute",
+                "detail": str(exc)[:200],
+            },
+        ),
     )
 
 

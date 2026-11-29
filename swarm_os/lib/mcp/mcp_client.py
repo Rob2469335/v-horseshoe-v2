@@ -35,7 +35,9 @@ class ExternalMCPClientManager:
 
     def __init__(self, config_path: Optional[str] = None):
         if config_path is None:
-            config_path = str(Path(__file__).resolve().parents[3] / "swarm_config.json")
+            config_path = os.environ.get("SWARM_MCP_CONFIG") or str(
+                Path(__file__).resolve().parents[3] / "swarm_config.json"
+            )
         self.config_path = Path(config_path)
         self.sessions: Dict[str, ClientSession] = {}
         self.exit_stack = None

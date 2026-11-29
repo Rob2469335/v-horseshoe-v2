@@ -146,9 +146,8 @@ async def lifespan(app: FastAPI):
 
     try:
         from swarm_os.events.store import EventStore
-        from pathlib import Path
 
-        event_store = EventStore(Path("data/events"))
+        event_store = EventStore(get_settings().events_dir)
         log.info("EventStore ready")
     except Exception as exc:
         log.warning(f"EventStore unavailable: {exc}")
