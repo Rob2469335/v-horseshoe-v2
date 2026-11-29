@@ -1,0 +1,255 @@
+"""RT-F1: quarantine restore for the prompt_repairer store.
+
+Rehearsal-only suite: every quarantine root is a per-test tmp store; the
+production ``data/_quarantine`` root is never passed to the module. A separate
+test hashes the production quarantine files unmodified before and after a full
+rehearsal round to prove the capability never touches them.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from swarm_os.services.quarantine_restore import (
+    MANIFEST_NAME,
+    QuarantineRestoreError,
+    list_quarantined,
+    restore_quarantined,
+)
+
+PRODUCTION_QUARANTINE = (
+    Path(__file__).resolve().parent.parent / "data" / "_quarantine"
+)
+
+
+def _write_quarantined_entry(
+    root: Path,
+    store: Path,
+    *,
+    entry_id: str,
+    kind: str = "pending_transactions",
+    reason: str = "test quarantine",
+    artifact_name: str | None = None,
+    content: bytes = b'{"phase": "qdrant_applied", "candidate_id": "cand_fake"}\n',
+) -> dict:
+    """Write one artifact + a manifest recording it, return the manifest entry."""
+    artifact_name = artifact_name or f"{entry_id}.jsonl"
+    artifact = root / artifact_name
+    artifact.write_bytes(content)
+    original = store / f"{entry_id}.jsonl"
+    entry = {
+        "id": entry_id,
+        "kind": kind,
+        "reason": reason,
+        "artifact": artifact_name,
+        "original_path": str(original),
+        "size_bytes": len(content),
+        "sha256": hashlib.sha256(content).hexdigest(),
+    }
+    return entry
+
+
+def _write_manifest(root: Path, entries: list[dict]) -> None:
+    (root / MANIFEST_NAME).write_text(
+        json.dumps({"entries": entries}), encoding="utf-8"
+    )
+
+
+def _production_quarantine_hashes() -> dict[str, str]:
+    return {
+        p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in sorted(PRODUCTION_QUARANTINE.iterdir())
+        if p.is_file()
+    }
+
+
+def test_dry_run_lists_quarantined_entries(tmp_path: Path) -> None:
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    entry = _write_quarantined_entry(root, store, entry_id="entry-a")
+    _write_manifest(root, [entry])
+
+    listed = list_quarantined(root)
+
+    assert len(listed) == 1
+    item = listed[0]
+    assert item["id"] == "entry-a"
+    assert item["kind"] == "pending_transactions"
+    assert item["reason"] == "test quarantine"
+    assert item["size"] == entry["size_bytes"]
+    assert item["restorable"] is True
+
+
+def test_dry_run_lists_manifestless_root_as_unrestorable(tmp_path: Path) -> None:
+    root = tmp_path / "qstore"
+    root.mkdir()
+    (root / "pending_transactions_quarantine.20261002T225914Z.jsonl").write_text(
+        "{}", encoding="utf-8"
+    )
+
+    listed = list_quarantined(root)
+
+    assert len(listed) == 1
+    assert listed[0]["restorable"] is False
+    assert listed[0]["reason"] == "unrecorded"
+    assert listed[0]["kind"] == "artifact"
+
+
+def test_restore_refuses_corrupt_hash_mismatched_artifact(tmp_path: Path) -> None:
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    entry = _write_quarantined_entry(root, store, entry_id="entry-corrupt")
+    _write_manifest(root, [entry])
+    # Tamper the artifact after the manifest digest was recorded.
+    (root / entry["artifact"]).write_bytes(b"tampered-content")
+
+    with pytest.raises(QuarantineRestoreError, match=re.escape("SHA-256 mismatch")):
+        restore_quarantined(root, "entry-corrupt")
+
+    assert not (store / "entry-corrupt.jsonl").exists()
+    # The quarantine artifact itself is left untouched.
+    assert (root / entry["artifact"]).read_bytes() == b"tampered-content"
+
+
+def test_restore_refuses_entry_without_recorded_digest(tmp_path: Path) -> None:
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    entry = _write_quarantined_entry(root, store, entry_id="entry-nodigest")
+    del entry["sha256"]
+    entry["size_bytes"] = 0
+    _write_manifest(root, [entry])
+
+    with pytest.raises(QuarantineRestoreError, match=re.escape("no recorded sha256")):
+        restore_quarantined(root, "entry-nodigest")
+    assert not (store / "entry-nodigest.jsonl").exists()
+
+
+def test_restore_returns_valid_artifact_to_correct_store(tmp_path: Path) -> None:
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    content = b'{"phase": "committed", "candidate_id": "cand_2"}\n'
+    entry = _write_quarantined_entry(
+        root, store, entry_id="entry-valid", content=content
+    )
+    _write_manifest(root, [entry])
+
+    result = restore_quarantined(root, "entry-valid")
+
+    restored = store / "entry-valid.jsonl"
+    assert restored.read_bytes() == content
+    assert result["id"] == "entry-valid"
+    assert result["restored_to"] == str(restored)
+    assert result["bytes"] == len(content)
+    assert result["promoted"] is False
+    # Quarantine copy is retained; restore stays reversible/idempotent.
+    assert (root / entry["artifact"]).read_bytes() == content
+
+
+def test_restore_is_idempotent_when_already_present_identical(tmp_path: Path) -> None:
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    content = b'{"phase": "committed", "candidate_id": "cand_4"}\n'
+    entry = _write_quarantined_entry(
+        root, store, entry_id="entry-again", content=content
+    )
+    _write_manifest(root, [entry])
+    store.mkdir()
+    (store / "entry-again.jsonl").write_bytes(content)
+
+    result = restore_quarantined(root, "entry-again")
+
+    assert result["already_present"] is True
+    assert result["promoted"] is False
+    assert (store / "entry-again.jsonl").read_bytes() == content
+
+
+def test_restore_refuses_divergent_existing_target(tmp_path: Path) -> None:
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    content = b'{"phase": "committed", "candidate_id": "cand_5"}\n'
+    entry = _write_quarantined_entry(
+        root, store, entry_id="entry-clobber", content=content
+    )
+    _write_manifest(root, [entry])
+    store.mkdir()
+    (store / "entry-clobber.jsonl").write_bytes(b"divergent")
+
+    with pytest.raises(QuarantineRestoreError, match=re.escape("refusing to overwrite")):
+        restore_quarantined(root, "entry-clobber")
+    assert (store / "entry-clobber.jsonl").read_bytes() == b"divergent"
+
+
+def test_restore_unknown_entry_is_refused(tmp_path: Path) -> None:
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    entry = _write_quarantined_entry(root, store, entry_id="entry-only")
+    _write_manifest(root, [entry])
+
+    with pytest.raises(QuarantineRestoreError, match=re.escape("no quarantine entry")):
+        restore_quarantined(root, "no-such-entry")
+
+
+def test_restore_never_promotes_and_touches_only_the_artifact(tmp_path: Path) -> None:
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    entry = _write_quarantined_entry(
+        root, store, entry_id="entry-nopromote", content=b"payload\n"
+    )
+    _write_manifest(root, [entry])
+
+    result = restore_quarantined(root, "entry-nopromote")
+
+    assert result["promoted"] is False
+    # The result dict has no promotion/state fields at all.
+    assert "candidate_state" not in result
+    assert "lesson_id" not in result
+    # The store directory contains exactly the restored artifact: no
+    # candidates/journal/audit files were written by the restore path.
+    assert sorted(p.name for p in store.iterdir()) == ["entry-nopromote.jsonl"]
+
+
+def test_production_quarantine_frame_untouched_by_rehearsal(tmp_path: Path) -> None:
+    """Full rehearsal round on tmp stores; production data/_quarantine unchanged.
+
+    Only read-only hashing touches the production root: the module under test
+    is never handed that path and writes nothing there.
+    """
+    if not PRODUCTION_QUARANTINE.is_dir():
+        pytest.skip("production data/_quarantine not present in this checkout")
+
+    before = _production_quarantine_hashes()
+    assert before, "production quarantine dir unexpectedly empty"
+
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    content = b'{"phase": "committed", "candidate_id": "cand_9"}\n'
+    entry = _write_quarantined_entry(
+        root, store, entry_id="entry-rehearsal", content=content
+    )
+    _write_manifest(root, [entry])
+    assert list_quarantined(root)[0]["id"] == "entry-rehearsal"
+    assert restore_quarantined(root, "entry-rehearsal")["promoted"] is False
+    corrupt = _write_quarantined_entry(
+        root, store, entry_id="entry-rehearsal-corrupt", content=content
+    )
+    _write_manifest(root, [entry, corrupt])
+    (root / corrupt["artifact"]).write_bytes(b"x")
+
+    with pytest.raises(QuarantineRestoreError):
+        restore_quarantined(root, "entry-rehearsal-corrupt")
+
+    assert _production_quarantine_hashes() == before
