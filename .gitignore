@@ -3,6 +3,12 @@
 # Secrets
 .env
 **/.env
+# F5.3 (2026-11-20): the two rules above do not cover .env.<variant> outside the repo
+# root, so a nested `config/.env.local` would be committable. Cover all variants, but
+# keep the example files tracked so the documented shape stays visible.
+**/.env.*
+!**/.env.example
+!**/.env.*.example
 config/email_config.json
 **/email_config.json
 config/.email_tokens/
@@ -27,6 +33,10 @@ logs/
 # Vendored static test fixture (LegalCiteBench Cat3 sample) — tracked despite
 # the *.jsonl rule so tests/test_legal_citebench_eval.py works on a clean checkout.
 !tests/fixtures/cat3_citation_verification_sample.jsonl
+# Research-gate founding journal — the Gate-Auth CI footer scanner
+# (tests/test_research_gate_enforcement.py) verifies the footer's cited journal
+# at HEAD, so the round-7 foundation journal is committed despite *.jsonl.
+!tools/opencode-maint/research_gate/evidence/**/journal.jsonl
 
 # Build / package output
 node_modules/
