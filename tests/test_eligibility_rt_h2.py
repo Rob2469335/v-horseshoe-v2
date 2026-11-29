@@ -12,6 +12,9 @@ pre-fix code, which trusted the in-band ``outcome`` field directly.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 from unittest.mock import patch
 
 import pytest
@@ -26,6 +29,17 @@ from qwen_train.eligibility import (
 )
 
 TEST_KEY = "rt-h2-test-key"
+
+
+def _receipt_sig(receipt: dict, key: str = TEST_KEY) -> str:
+    """Repairer canonical-JSON HMAC over a receipt dict (reimplemented locally).
+
+    Mirrors ``prompt_repairer._sign_receipt`` so the producer shape used in
+    these tests matches the real ``eval_res["receipt"]`` +
+    ``eval_res["receipt_sig"]`` writer.
+    """
+    body = json.dumps(receipt, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hmac.new(key.encode("utf-8"), body.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def _record(
@@ -149,3 +163,132 @@ def test_unrelated_verification_metadata_is_not_an_anchor() -> None:
         "evidence-healing", VERIFIED_OUTCOME, verification={"verified": True}
     )
     assert is_eligible(record, [record]) == (True, "")
+
+
+# --- RT-H2 (round 6): PromptRepairer producer shape (receipt + receipt_sig) ---
+
+
+def _producer_receipt() -> dict:
+    """A receipt shaped like the real producer's ``eval_res["receipt"]``."""
+    return {
+        "eval_id": "eval-1",
+        "candidate_id": "cand-1",
+        "state_hash": "def" * 64,
+        "evaluator_id": "benchmark-evaluator",
+        "evaluator_version": "1",
+        "pass": True,
+    }
+
+
+def _producer_record(receipt: dict, sig: str, run_id: str = "run-producer") -> dict:
+    """A record with the producer's envelope: receipt + sibling receipt_sig."""
+    record = _record("evidence-producer", VERIFIED_OUTCOME, run_id=run_id)
+    record["eval_result"] = {"receipt": receipt, "receipt_sig": sig}
+    return record
+
+
+def test_producer_shape_receipt_and_receipt_sig_accepted_when_correctly_signed() -> None:
+    """The real producer writes a receipt dict + sibling receipt_sig; a correctly
+    signed pair must be eligible (RT-H2 production-shape gap, previously rejected
+    as FORGED because no in-receipt signature existed)."""
+    receipt = _producer_receipt()
+    record = _producer_record(receipt, _receipt_sig(receipt))
+    with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
+        assert is_eligible(record, [record]) == (True, "")
+
+
+def test_producer_shape_accepted_with_swarm_receipt_key() -> None:
+    """The repairer's own key (SWARM_RECEIPT_KEY) is honored for sibling sigs."""
+    receipt = _producer_receipt()
+    record = _producer_record(receipt, _receipt_sig(receipt))
+    with patch.dict("os.environ", {"SWARM_RECEIPT_KEY": TEST_KEY}):
+        assert is_eligible(record, [record]) == (True, "")
+
+
+def test_producer_shape_forged_receipt_sig_rejected() -> None:
+    """A sibling receipt_sig that is not the real HMAC must reject."""
+    receipt = _producer_receipt()
+    record = _producer_record(receipt, "f" * 64)
+    with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
+        assert is_eligible(record, [record]) == (False, REASON_FORGED_VERIFICATION)
+
+
+def test_producer_shape_mutated_receipt_content_rejected() -> None:
+    """Editing the receipt dict after signing must invalidate the sibling sig."""
+    receipt = _producer_receipt()
+    sig = _receipt_sig(receipt)
+    mutated = dict(receipt)
+    mutated["pass"] = False
+    record = _producer_record(mutated, sig)
+    with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
+        assert is_eligible(record, [record]) == (False, REASON_FORGED_VERIFICATION)
+
+
+def test_producer_shape_receipt_sig_reused_across_records_rejected() -> None:
+    """A receipt_sig is bound to its receipt dict: replaying it onto another
+    record whose envelope carries a different receipt content must reject."""
+    receipt_a = _producer_receipt()
+    sig = _receipt_sig(receipt_a)
+    receipt_b = dict(receipt_a)
+    receipt_b["candidate_id"] = "cand-other"
+    record_b = _producer_record(receipt_b, sig, run_id="run-other")
+    with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
+        assert is_eligible(record_b, [record_b]) == (
+            False,
+            REASON_FORGED_VERIFICATION,
+        )
+
+
+def test_producer_shape_fails_closed_without_key() -> None:
+    """A sibling receipt claim cannot self-certify when no key is configured."""
+    receipt = _producer_receipt()
+    record = _producer_record(receipt, _receipt_sig(receipt))
+    assert is_eligible(record, [record]) == (False, REASON_FORGED_VERIFICATION)
+
+
+def test_content_digest_binds_record_content_beyond_identity_and_outcome() -> None:
+    """RT-H2 round 6: the anchor must bind record CONTENT, not just identity.
+
+    Two records with the SAME identity and outcome but different content must
+    not share a valid anchor — an anchor minted for one must reject the other.
+    """
+    record_a = _record(
+        "evidence-a", VERIFIED_OUTCOME, run_id="run-content", detail="payload-A"
+    )
+    record_b = _record(
+        "evidence-b", VERIFIED_OUTCOME, run_id="run-content", detail="payload-B"
+    )
+    with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
+        anchor = hmac_for_record(record_a, TEST_KEY.encode("utf-8"))
+        anchored_b = dict(record_b)
+        anchored_b["verification"] = {"hmac": anchor, "evidence_ref": "eval/1"}
+        assert is_eligible(anchored_b, [anchored_b]) == (
+            False,
+            REASON_FORGED_VERIFICATION,
+        )
+        # Same content still verifies.
+        anchored_a = dict(record_a)
+        anchored_a["verification"] = {"hmac": anchor, "evidence_ref": "eval/1"}
+        assert is_eligible(anchored_a, [anchored_a]) == (True, "")
+
+
+def test_no_anchor_path_is_byte_identical_legacy() -> None:
+    """The no-anchor path keeps the legacy outcome rule exactly as before."""
+    record = _record("evidence-legacy2", VERIFIED_OUTCOME)
+    assert is_eligible(record, [record]) == (True, "")
+    failed = _record("evidence-legacy2-failed", "aborted")
+    assert is_eligible(failed, [failed]) == (False, REASON_NOT_VERIFIED)
+
+
+def test_module_docstring_documents_producer_receipt_shape() -> None:
+    """Docstring consistency: the module documents BOTH in-record anchors and
+    the PromptRepairer sibling receipt_sig producer shape it now verifies."""
+    import inspect
+
+    from qwen_train import eligibility
+
+    doc = inspect.getdoc(eligibility)
+    assert "PromptRepairer producer shape" in doc
+    assert "receipt_sig" in doc
+    assert "canonical-JSON HMAC" in doc
+    assert "REASON_FORGED_VERIFICATION" in doc or "forged" in doc

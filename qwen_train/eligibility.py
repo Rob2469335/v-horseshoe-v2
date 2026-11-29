@@ -16,9 +16,25 @@ return an empty identity. The rule is reimplemented here to avoid importing
 the repairer's production store and its import-time side effects.
 
 Verification anchors (RT-H2): a record that PRESENTS a ``verification`` or
-``receipt`` claim is not trusted on the claim's word. The anchor must be a
-valid HMAC over the record's stable identity and claimed outcome, keyed from
-the environment; an invalid, forged, or unverifiable anchor rejects the record
+``receipt`` claim is not trusted on the claim's word. Two producer shapes are
+recognized and verified:
+
+* **In-record anchors** — an ``hmac``/``signature`` value inside a
+  ``verification`` or ``receipt`` mapping. The anchor must be a valid HMAC
+  over the record's stable identity, claimed outcome, AND a canonical content
+  digest of the record (``hmac_for_record``), keyed from the environment — so
+  swapping identity, outcome, or any other record content after signing
+  invalidates the anchor.
+* **PromptRepairer producer shape** — an envelope (the record itself, its
+  ``eval_result`` mapping, or its ``content`` mapping) carrying a ``receipt``
+  dict WITHOUT an in-receipt signature plus a SIBLING ``receipt_sig``. The
+  sibling signature is verified with the repairer's canonical-JSON HMAC
+  scheme — ``json.dumps(receipt, sort_keys=True, separators=(",", ":"),
+  ensure_ascii=False)`` — against the same environment key, so receipts
+  minted by ``swarm_os/services/prompt_repairer.py::_sign_receipt`` verify
+  unchanged.
+
+An invalid, forged, or unverifiable anchor rejects the record
 (``REASON_FORGED_VERIFICATION``) and a missing key fails closed. Records with
 no anchor keep the legacy outcome rule exactly as before.
 """
@@ -27,6 +43,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -73,38 +90,138 @@ def _verification_key() -> bytes | None:
     return None
 
 
-def hmac_for_record(record: Mapping[str, Any], key: bytes) -> str:
-    """HMAC-SHA256 over the record's stable identity and claimed outcome.
+def _record_content_digest(record: Mapping[str, Any]) -> str:
+    """SHA-256 of the record's canonical JSON, excluding the anchor fields.
 
-    Payload is ``<run_key>|<outcome>`` so the signature binds the outcome
-    claim to the identity that carries it: replaying a signature onto another
-    record, or editing the outcome after signing, invalidates the anchor.
+    The claimed anchor (``verification``/``receipt``/``receipt_sig``) is never
+    part of the digest: the anchor is attached AFTER signing, so including it
+    would invalidate every honest signature. Everything else that identifies
+    or describes the record is bound, so swapping identity, outcome, or any
+    record content after signing invalidates the anchor.
     """
-    payload = f"{run_key(record)}|{str(record.get('outcome') or '')}"
+    clean = {
+        key: value
+        for key, value in record.items()
+        if key not in ("verification", "receipt", "receipt_sig")
+    }
+    body = json.dumps(clean, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+
+def _canonical_receipt_hmac(receipt: Mapping[str, Any], key: bytes) -> str:
+    """Repairer canonical-JSON HMAC over a receipt dict (RT-H2 producer shape).
+
+    Mirrors ``swarm_os/services/prompt_repairer.py::_sign_receipt``
+    (lines 1299-1307): ``json.dumps(receipt, sort_keys=True,
+    separators=(",", ":"), ensure_ascii=False)`` keyed with the same secret, so
+    a receipt produced by the real producer (``eval_res["receipt"]`` +
+    sibling ``eval_res["receipt_sig"]``) verifies unchanged.
+    """
+    body = json.dumps(
+        receipt, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    )
+    return hmac.new(key, body.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def hmac_for_record(record: Mapping[str, Any], key: bytes) -> str:
+    """HMAC-SHA256 over identity, outcome, and a canonical content digest.
+
+    Payload is ``<run_key>|<outcome>|<content_digest>`` where ``content_digest``
+    is the SHA-256 of the record's canonical JSON minus its anchor fields. The
+    signature therefore binds the outcome claim to the identity that carries it
+    AND to the exact record content: replaying a signature onto another record,
+    editing the outcome, or changing any record content after signing
+    invalidates the anchor.
+    """
+    payload = (
+        f"{run_key(record)}|{str(record.get('outcome') or '')}"
+        f"|{_record_content_digest(record)}"
+    )
     return hmac.new(key, payload.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-def _verification_anchor(record: Mapping[str, Any]) -> str | None:
-    """Return the claimed HMAC when the record presents a verification claim.
+def _sibling_receipt_claim(
+    record: Mapping[str, Any],
+) -> tuple[Mapping[str, Any], str] | None:
+    """Return ``(receipt, receipt_sig)`` from the envelope carrying the receipt.
 
-    Anchors are strictly shaped — only an ``hmac``/``signature`` value inside a
-    ``verification`` or ``receipt`` mapping counts, so unrelated metadata (e.g.
-    healing records carrying ``verification: {"verified": bool}``) is never
-    mistaken for a signed claim. A mapping that carries such a value is a claim
-    even when its other fields are missing; it must verify or be rejected.
+    The PromptRepairer producer writes ``eval_res["receipt"]`` (a dict with NO
+    signature key) plus a SIBLING ``eval_res["receipt_sig"]``. Accept that
+    shape on the record itself or on a nested envelope key (``eval_result``,
+    ``content``, ``eval_res``) — the envelope is whichever mapping carries both
+    a ``receipt`` dict and a sibling ``receipt_sig`` string. Returns None when
+    no such claim exists.
+    """
+    candidates: list[Mapping[str, Any]] = [record]
+    for key in ("eval_result", "content", "eval_res"):
+        nested = record.get(key)
+        if isinstance(nested, Mapping):
+            candidates.append(nested)
+    for envelope in candidates:
+        receipt = envelope.get("receipt")
+        sig = envelope.get("receipt_sig")
+        if isinstance(receipt, Mapping) and isinstance(sig, str) and sig.strip():
+            return receipt, sig.strip()
+    return None
+
+
+def _verification_anchor(
+    record: Mapping[str, Any],
+) -> tuple[str, str, Mapping[str, Any] | None] | None:
+    """Return ``(kind, claimed, payload)`` when the record presents a claim.
+
+    * ``("record", claimed, None)`` — an ``hmac``/``signature`` value inside a
+      ``verification`` or ``receipt`` mapping; ``claimed`` verifies against
+      ``hmac_for_record`` over this record.
+    * ``("receipt", claimed, receipt_dict)`` — the sibling ``receipt_sig`` on
+      the envelope carrying the receipt; ``claimed`` verifies against the
+      repairer canonical-JSON HMAC over ``receipt_dict``.
+
+    Anchors are strictly shaped, so unrelated metadata (e.g. healing records
+    carrying ``verification: {"verified": bool}``) is never mistaken for a
+    signed claim. A mapping that carries a claim is a claim even when its other
+    fields are missing; it must verify or be rejected.
     """
     verification = record.get("verification")
     if isinstance(verification, Mapping):
         claimed = verification.get("hmac")
         if isinstance(claimed, str) and claimed.strip():
-            return claimed.strip()
+            return ("record", claimed.strip(), None)
     receipt = record.get("receipt")
     if isinstance(receipt, Mapping):
         signature = receipt.get("signature")
         claimed = signature if signature else receipt.get("hmac")
         if isinstance(claimed, str) and claimed.strip():
-            return claimed.strip()
+            return ("record", claimed.strip(), None)
+    sibling = _sibling_receipt_claim(record)
+    if sibling is not None:
+        receipt_dict, sig = sibling
+        return ("receipt", sig, receipt_dict)
     return None
+
+
+def _verify_claimed_anchor(record: Mapping[str, Any]) -> bool:
+    """Verify any presented anchor claim against the trusted key.
+
+    Returns True when the record presents NO claim, or a claim that verifies
+    with the exact scheme that produced it. Returns False (fail closed) when a
+    claim is present but unverifiable — no key, wrong scheme, or a mismatch.
+    """
+    anchor = _verification_anchor(record)
+    if anchor is None:
+        return True
+    kind, claimed, payload = anchor
+    anchor_key = _verification_key()
+    if anchor_key is None:
+        return False
+    if kind == "record":
+        expected = hmac_for_record(record, anchor_key)
+    else:
+        expected = _canonical_receipt_hmac(payload, anchor_key)
+    try:
+        return hmac.compare_digest(expected, claimed)
+    except Exception:
+        return False
 
 
 def is_eligible(
@@ -119,13 +236,8 @@ def is_eligible(
     # verification/receipt claim must prove it cryptographically. Invalid,
     # forged, or unverifiable (no key) anchors fail closed — a fabricated
     # anchor must never self-certify an outcome.
-    claimed_anchor = _verification_anchor(record)
-    if claimed_anchor is not None:
-        anchor_key = _verification_key()
-        if anchor_key is None or not hmac.compare_digest(
-            hmac_for_record(record, anchor_key), claimed_anchor
-        ):
-            return False, REASON_FORGED_VERIFICATION
+    if not _verify_claimed_anchor(record):
+        return False, REASON_FORGED_VERIFICATION
 
     key = run_key(record)
     if not key:
