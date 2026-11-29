@@ -23,6 +23,13 @@ never mutates candidate/lesson state, and never re-runs the promotion gate
 (``promoted`` is always ``False`` in the result). The quarantine copy is
 retained, so restore is reversible and idempotent.
 
+Containment (RT-F1 round 6): the artifact must resolve INSIDE the quarantine
+root and ``original_path`` must resolve INSIDE the enclosing store root
+(``quarantine_root.parent``) outside the quarantine root itself. Drive-absolute
+escapes, ``..`` traversal, and divergent targets are refused. A falsy or
+absent ``sha256`` OR ``size_bytes`` is refused — never silently replaced by the
+artifact's actual content/length.
+
 Manifest schema (``QUARANTINE_MANIFEST.json`` in the root):
 
     {"entries": [{"id": str,            # unique entry id
@@ -89,10 +96,11 @@ def _entry_report(
 def list_quarantined(quarantine_root: str | Path) -> list[dict[str, Any]]:
     """Dry-run: list quarantined entries (id/kind/reason/size).
 
-    Entries come from the manifest when one exists (``restorable: true``).
-    A root without a manifest is listed from the directory contents so the
-    operator can see what is quarantined; those entries are marked
-    ``restorable: false`` because no digest is recorded for them.
+    Entries come from the manifest when one exists (``restorable: true`` only
+    when the entry records BOTH a digest and a positive byte count — the same
+    predicates restore enforces). A root without a manifest is listed from the
+    directory contents so the operator can see what is quarantined; those
+    entries are marked ``restorable: false`` because no digest is recorded.
     """
     root = Path(quarantine_root)
     entries: list[dict[str, Any]] = []
@@ -104,7 +112,12 @@ def list_quarantined(quarantine_root: str | Path) -> list[dict[str, Any]]:
                 size = int(entry.get("size_bytes") or 0)
             except (TypeError, ValueError):
                 size = 0
-            entries.append(_entry_report(entry, restorable=True, size=size))
+            restorable = bool(
+                str(entry.get("sha256") or "").strip()
+                and isinstance(entry.get("size_bytes"), int)
+                and entry["size_bytes"] > 0
+            )
+            entries.append(_entry_report(entry, restorable=restorable, size=size))
         return entries
     if root.is_dir():
         for path in sorted(root.iterdir()):
@@ -121,6 +134,26 @@ def list_quarantined(quarantine_root: str | Path) -> list[dict[str, Any]]:
     return entries
 
 
+def _require_within(target: Path, root: Path, what: str, entry_id: str) -> Path:
+    """Resolve ``target`` and require it to resolve INSIDE ``root``.
+
+    Rejects drive-absolute escapes, ``..`` traversal, and any path that does
+    not resolve under the configured root (RT-F1 round 6): a tampered manifest
+    must never make restore read from or write to an arbitrary absolute path.
+    Returns the resolved target.
+    """
+    try:
+        resolved_root = root.resolve(strict=False)
+        resolved = target.expanduser().resolve(strict=False)
+        resolved.relative_to(resolved_root)
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise QuarantineRestoreError(
+            f"entry {entry_id!r}: {what} {target!r} escapes the configured root "
+            f"{root} - refusing"
+        ) from exc
+    return resolved
+
+
 def restore_quarantined(
     quarantine_root: str | Path, entry_id: str
 ) -> dict[str, Any]:
@@ -131,6 +164,14 @@ def restore_quarantined(
     Restore copies the artifact to ``original_path`` and NEVER promotes: the
     result always carries ``promoted: False``, and no candidate/lesson state is
     touched.
+
+    Containment (RT-F1 round 6): the artifact must resolve INSIDE the
+    quarantine root and ``original_path`` must resolve INSIDE the enclosing
+    store root (``quarantine_root.parent``) but outside the quarantine root
+    itself. Drive-absolute escapes, ``..`` traversal, and divergent targets
+    are refused — a tampered manifest must never read or write an arbitrary
+    absolute path. A falsy/absent ``size_bytes`` is refused (never silently
+    replaced by the actual length).
     """
     root = Path(quarantine_root)
     entry = next(
@@ -143,13 +184,18 @@ def restore_quarantined(
     artifact_name = str(entry.get("artifact") or "").strip()
     if not artifact_name:
         raise QuarantineRestoreError(f"entry {entry_id!r} has no 'artifact'")
-    artifact = root / artifact_name
+    # The artifact must resolve inside the quarantine root: reject absolute
+    # artifact names and '..' traversal.
+    artifact = _require_within(
+        root / artifact_name, root, "artifact", entry_id
+    )
     if not artifact.is_file():
         raise QuarantineRestoreError(
             f"artifact {artifact} for entry {entry_id!r} is missing"
         )
 
     # Re-verify content against the manifest entry BEFORE touching anything.
+    # A tampered or falsy digest/size field must refuse (fail closed).
     artifact_bytes = artifact.read_bytes()
     actual_sha = hashlib.sha256(artifact_bytes).hexdigest()
     expected_sha = str(entry.get("sha256") or "").strip().lower()
@@ -162,10 +208,12 @@ def restore_quarantined(
             f"entry {entry_id!r}: SHA-256 mismatch (artifact tampered or corrupt) "
             "- refusing restore"
         )
-    try:
-        expected_size = int(entry.get("size_bytes") or len(artifact_bytes))
-    except (TypeError, ValueError):
-        expected_size = len(artifact_bytes)
+    raw_size = entry.get("size_bytes")
+    if raw_size in (None, "") or not isinstance(raw_size, int) or raw_size <= 0:
+        raise QuarantineRestoreError(
+            f"entry {entry_id!r} has no recorded size_bytes - refuse (fail closed)"
+        )
+    expected_size = int(raw_size)
     if len(artifact_bytes) != expected_size:
         raise QuarantineRestoreError(
             f"entry {entry_id!r}: size mismatch "
@@ -177,6 +225,10 @@ def restore_quarantined(
         raise QuarantineRestoreError(
             f"entry {entry_id!r}: original_path must be absolute, got {original!r}"
         )
+    # The store root is the directory that encloses the quarantine root; the
+    # restored file must land back inside it (never a drive-absolute escape).
+    store_root = root.resolve().parent
+    original = _require_within(original, store_root, "original_path", entry_id)
     try:
         original.relative_to(root)
     except ValueError:

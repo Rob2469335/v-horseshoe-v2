@@ -253,3 +253,122 @@ def test_production_quarantine_frame_untouched_by_rehearsal(tmp_path: Path) -> N
         restore_quarantined(root, "entry-rehearsal-corrupt")
 
     assert _production_quarantine_hashes() == before
+
+
+# --- RT-F1 (round 6): containment + falsy-size refusal ---------------------
+
+
+def test_restore_refuses_traversal_artifact_name(tmp_path: Path) -> None:
+    """A manifest artifact name with '..' or an absolute path escapes the
+    quarantine root and must be refused — never read from outside."""
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    outside = tmp_path / "outside.jsonl"
+    outside.write_bytes(b"secret")
+    entry = _write_quarantined_entry(
+        root, store, entry_id="entry-trav", artifact_name="..\\outside.jsonl"
+    )
+    entry["sha256"] = hashlib.sha256(b"secret").hexdigest()
+    entry["size_bytes"] = len(b"secret")
+    _write_manifest(root, [entry])
+
+    with pytest.raises(QuarantineRestoreError, match=re.escape("escapes the configured root")):
+        restore_quarantined(root, "entry-trav")
+
+    # Try an absolute artifact name too.
+    entry2 = _write_quarantined_entry(
+        root, store, entry_id="entry-abs", artifact_name=str(outside)
+    )
+    entry2["sha256"] = hashlib.sha256(b"secret").hexdigest()
+    entry2["size_bytes"] = len(b"secret")
+    _write_manifest(root, [entry, entry2])
+    with pytest.raises(QuarantineRestoreError, match=re.escape("escapes the configured root")):
+        restore_quarantined(root, "entry-abs")
+
+
+def test_restore_refuses_original_path_outside_store_root(tmp_path: Path) -> None:
+    """original_path that resolves OUTSIDE the store root (quarantine root's
+    parent) must be refused — a tampered manifest cannot restore elsewhere."""
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    content = b'{"phase": "committed", "candidate_id": "cand_x"}\n'
+    entry = _write_quarantined_entry(
+        root, store, entry_id="entry-escape", content=content
+    )
+    entry["sha256"] = hashlib.sha256(content).hexdigest()
+    entry["size_bytes"] = len(content)
+    # Target a sibling outside the store root (root.parent is tmp_path).
+    entry["original_path"] = str(tmp_path.parent / "escape.jsonl")
+    _write_manifest(root, [entry])
+
+    with pytest.raises(QuarantineRestoreError, match=re.escape("escapes the configured root")):
+        restore_quarantined(root, "entry-escape")
+
+
+def test_restore_refuses_divergent_original_path_traversal(tmp_path: Path) -> None:
+    """original_path with '..' traversal that lands outside the store root must
+    be refused by the resolved-path containment check."""
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    content = b'{"phase": "committed", "candidate_id": "cand_y"}\n'
+    entry = _write_quarantined_entry(
+        root, store, entry_id="entry-div", content=content
+    )
+    entry["sha256"] = hashlib.sha256(content).hexdigest()
+    entry["size_bytes"] = len(content)
+    entry["original_path"] = str(tmp_path / "qstore" / ".." / ".." / "escape.jsonl")
+    _write_manifest(root, [entry])
+
+    with pytest.raises(QuarantineRestoreError, match=re.escape("escapes the configured root")):
+        restore_quarantined(root, "entry-div")
+
+
+def test_restore_refuses_falsy_size_bytes(tmp_path: Path) -> None:
+    """A falsy or absent size_bytes must be refused — the code must NOT fall
+    back to the artifact's actual length (documented contract)."""
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    content = b'{"phase": "committed", "candidate_id": "cand_z"}\n'
+    entry = _write_quarantined_entry(
+        root, store, entry_id="entry-size0", content=content
+    )
+    entry["sha256"] = hashlib.sha256(content).hexdigest()
+    entry["size_bytes"] = 0
+    _write_manifest(root, [entry])
+    with pytest.raises(QuarantineRestoreError, match=re.escape("no recorded size_bytes")):
+        restore_quarantined(root, "entry-size0")
+
+    entry_missing = _write_quarantined_entry(
+        root, store, entry_id="entry-size-missing", content=content
+    )
+    entry_missing["sha256"] = hashlib.sha256(content).hexdigest()
+    del entry_missing["size_bytes"]
+    _write_manifest(root, [entry_missing])
+    with pytest.raises(QuarantineRestoreError, match=re.escape("no recorded size_bytes")):
+        restore_quarantined(root, "entry-size-missing")
+
+
+def test_restore_refuses_tampered_manifest_digest_fields(tmp_path: Path) -> None:
+    """Manifest tampering on the digest fields (sha256 / size_bytes) must refuse:
+    a changed sha256 that no longer matches the artifact, and a wrong size."""
+    root = tmp_path / "qstore"
+    store = tmp_path / "store"
+    root.mkdir()
+    entry = _write_quarantined_entry(root, store, entry_id="entry-tamper")
+    _write_manifest(root, [entry])
+    # Tamper the recorded digest field only (artifact itself untouched).
+    tampered = dict(entry)
+    tampered["sha256"] = "0" * 64
+    _write_manifest(root, [tampered])
+    with pytest.raises(QuarantineRestoreError, match=re.escape("SHA-256 mismatch")):
+        restore_quarantined(root, "entry-tamper")
+
+    tampered2 = dict(entry)
+    tampered2["size_bytes"] = tampered2["size_bytes"] + 1
+    _write_manifest(root, [tampered2])
+    with pytest.raises(QuarantineRestoreError, match=re.escape("size mismatch")):
+        restore_quarantined(root, "entry-tamper")
