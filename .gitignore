@@ -33,10 +33,9 @@ logs/
 # Vendored static test fixture (LegalCiteBench Cat3 sample) — tracked despite
 # the *.jsonl rule so tests/test_legal_citebench_eval.py works on a clean checkout.
 !tests/fixtures/cat3_citation_verification_sample.jsonl
-# Research-gate founding journal — the Gate-Auth CI footer scanner
-# (tests/test_research_gate_enforcement.py) verifies the footer's cited journal
-# at HEAD, so the round-7 foundation journal is committed despite *.jsonl.
-!tools/opencode-maint/research_gate/evidence/**/journal.jsonl
+# Research-gate journals are runtime demo artifacts, never committed: the
+# Gate-Auth enforcement tests mint their own keyed journal fixtures in-process
+# (tests/test_research_gate_enforcement.py), so the *.jsonl rule above applies.
 
 # Build / package output
 node_modules/

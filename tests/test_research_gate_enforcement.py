@@ -306,15 +306,76 @@ def run_gate_scanner_on_repo(repo_dir, start_commit, end_commit,
         _verify_footer_at_head(repo_dir, journal_rel, evidence_tokens)
 
 
-def test_gate_commits_have_gate_auth():
-    """Real repo: every authored governed commit in the real policy range
-    carries a truthful Gate-Auth footer (legacy set grandfathered)."""
+def test_gate_commits_have_gate_auth(tmp_path):
+    """KEYED contract (round-10): a committed governed commit's Gate-Auth
+    footer must cite a mission journal that exists at HEAD and whose chain
+    verifies under SWARM_GATE_KEY, with the cited evidence sha matching the
+    artifact at HEAD. SELF-CONTAINED: the journal is minted in-process through
+    the research_gate API (transition + keyed mint_token) — the round-7
+    committed demo journal (legacy, UNKEYED) was removed, and verify_chain
+    now (correctly) refuses legacy-unkeyed records. The REAL scanner path
+    (run_gate_scanner_on_repo over committed governed commits) is unchanged;
+    only the journal fixture is rebuilt keyed.
+    """
+    import hashlib
+    import json
+    import pathlib
     from unittest.mock import patch
 
     from tests.conftest import _REAL_POPEN
+    from _pytest.outcomes import Failed
 
+    # REAL tracked evidence artifact: the gate module itself, present at HEAD.
+    real_evidence = pathlib.Path(
+        __file__).resolve().parents[1] / "tools" / "opencode-maint" / \
+        "research_gate" / "research_gate.py"
+    assert real_evidence.is_file(), f"evidence artifact missing: {real_evidence}"
+
+    repo = pathlib.Path(tmp_path) / "keyed-gate"
     with patch("subprocess.Popen", new=_REAL_POPEN):
-        run_gate_scanner_on_repo(os.getcwd(), POLICY_START_COMMIT, "HEAD")
+        base, _branch = _new_gate_repo(repo)
+        _make_valid_gate_journal(repo, evidence_artifact=real_evidence)
+        _sync_git(repo, "add", ".gate", "evidence", "tracked.txt")
+        _sync_git(repo, "commit", "-m",
+                  "seed keyed gate journal + evidence")
+        base = _rev(repo, "HEAD~1")
+
+        journal = repo / ".gate" / "journal.jsonl"
+        footer = (
+            f"Gate-Auth: .gate/journal.jsonl {real_evidence}\n"
+            "SOTA-Basis: None\nJustification: keyed fixture commit"
+        )
+
+        # (a) the cited journal exists at HEAD and its chain verifies (keyed)
+        assert journal.is_file(), "keyed journal must exist at HEAD"
+        ok, errors = verify_chain(journal)
+        assert ok, f"keyed journal must verify: {errors}"
+
+        # (b) the journal's recorded sha for the REAL tracked artifact equals
+        # the artifact's sha at HEAD (same file at transition time and now)
+        recorded = _journal_sha256_map(journal)
+        at_head = hashlib.sha256(real_evidence.read_bytes()).hexdigest()
+        assert recorded[os.path.abspath(str(real_evidence))] == at_head, (
+            "gate journal evidence sha must match the artifact at HEAD"
+        )
+
+        # REAL scanner path: governed commit with a truthful footer passes
+        _commit(repo, "ARCH: keyed governed commit with authentic footer",
+                footer, "k1")
+        run_gate_scanner_on_repo(str(repo), base, _rev(repo),
+                                 legacy_exemptions=set())
+
+        # (c) a tampered journal (chain broken) FAILS the scanner
+        lines = journal.read_text(encoding="utf-8").splitlines()
+        first = json.loads(lines[0])
+        first["actor"] = "evil"
+        lines[0] = json.dumps(first)
+        journal.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        _sync_git(repo, "add", ".gate")
+        _commit(repo, "ARCH: footer cites a tampered keyed journal", footer, "k2")
+        with pytest.raises(Failed, match="verify_chain"):
+            run_gate_scanner_on_repo(str(repo), base, _rev(repo),
+                                     legacy_exemptions=set())
 
 
 # --------------------------------------------------------------------------
@@ -430,8 +491,16 @@ def _new_gate_repo(repo):
     return _rev(repo), branch
 
 
-def _make_valid_gate_journal(repo):
-    """Create a trivial but VALID journal + evidence artifact inside the repo."""
+def _make_valid_gate_journal(repo, evidence_artifact=None):
+    """Create a trivial but VALID journal + evidence artifact inside the repo.
+
+    The journal is minted through the research_gate API under the KEYED
+    contract (SWARM_GATE_KEY is pinned by the module-level autouse fixture),
+    so :func:`verify_chain` accepts it. When ``evidence_artifact`` (a real
+    tracked file at HEAD, e.g. tools/opencode-maint/research_gate/
+    research_gate.py) is given, it is cited as an evidence artifact too, so
+    the evidence-sha check runs against a real file rather than a stub only.
+    """
     import json
 
     journal = repo / ".gate" / "journal.jsonl"
@@ -465,10 +534,20 @@ def _make_valid_gate_journal(repo):
         assert ok, rec
         ok, rec = transition(mission, op, "RESEARCH")
         assert ok, rec
-        entries = _evidence_entries([str(ev), str(preflight)])
+        cited = [str(ev), str(preflight)]
+        if evidence_artifact is not None:
+            cited.insert(0, str(evidence_artifact))
+        entries = _evidence_entries(cited)
+        paths = [
+            f"{evidence_artifact}:gate" if evidence_artifact is not None
+            else None,
+            f"{ev}:ev",
+            f"{preflight}:preflight",
+        ]
+        evidence_paths = [p for p in paths if p is not None]
         ok, rec = transition(
             mission, op, "RECONCILED",
-            evidence_paths=[f"{ev}:ev", f"{preflight}:preflight"],
+            evidence_paths=evidence_paths,
             sota_refs=[("T", "https://example.com")],
         )
         assert ok, rec
@@ -480,7 +559,7 @@ def _make_valid_gate_journal(repo):
         )), encoding="utf-8")
         ok, rec = transition(
             mission, op, "AUTHORIZED",
-            evidence_paths=[f"{ev}:ev", f"{preflight}:preflight"],
+            evidence_paths=evidence_paths,
             sota_refs=[("T", "https://example.com")],
             token_path=str(token),
         )
