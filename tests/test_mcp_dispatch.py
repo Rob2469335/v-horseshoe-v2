@@ -528,6 +528,19 @@ def test_audit_emits_authorization_and_tool_result(client, _fresh_grants, mcp_sc
     assert last_auth["payload"]["tool"] == "read_query"
     assert last_result["payload"]["ok"] is True
 
+    # REPAIR 2 (D3-Gap2): audit completeness — the verified actor scope rides
+    # on BOTH envelopes, and the tool_result carries a 16-hex arguments_digest
+    # (never raw argument values).
+    assert last_auth["payload"]["scope"] == "agent", last_auth["payload"]
+    assert last_result["payload"]["scope"] == "agent", last_result["payload"]
+    digest = last_result["payload"].get("arguments_digest", "")
+    assert len(digest) == 16 and all(
+        c in "0123456789abcdef" for c in digest
+    ), f"bad arguments_digest: {digest!r}"
+    assert "SELECT 1" not in json.dumps(last_result["payload"]), (  # never raw args
+        "tool_result envelope must not carry raw argument values"
+    )
+
     # Correlation: GET /events (agent token) serves the SAME event ids.
     feed = client.get("/events", headers={"X-API-Key": AGENT_TOKEN})
     assert feed.status_code == 200, feed.text
@@ -537,7 +550,14 @@ def test_audit_emits_authorization_and_tool_result(client, _fresh_grants, mcp_sc
 
 
 def test_audit_denial_emits_authorization_event(client, _fresh_grants, mcp_scratch_env):
-    """(i) un-granted write -> 403 AND an authorization(approval_required) event."""
+    """(i/b) un-granted write -> 403 AND an authorization(approval_required) event.
+
+    REPAIR 1 (D3-Gap1): the denial audit must be TRUTHFUL — the route reads the
+    actual run() outcome off the exception (exc.audit), so an un-granted write
+    (confirmation_required, no dispatch) records exactly decision=approval_required
+    with policy=CONFIRM, not a relabeled DENY and not a guessed CONFIRM. A hard
+    policy DENY keeps decision=denied (covered by the offline test).
+    """
     resp = _post(
         client,
         "mcp:sqlite:write_query",
@@ -556,7 +576,8 @@ def test_audit_denial_emits_authorization_event(client, _fresh_grants, mcp_scrat
     ]
     assert len(denials) >= 1, f"no denial event in scratch store: {stored[-5:]}"
     last = denials[-1]
-    assert last["payload"]["decision"] in ("denied", "approval_required")
+    assert last["payload"]["decision"] == "approval_required", last["payload"]
+    assert last["payload"]["policy"] == "CONFIRM", last["payload"]
     assert last["payload"]["run_id"] == "tools-execute"
 
 
@@ -576,3 +597,138 @@ def test_builtin_capability_still_executes(client):
     resp = _post(client, "models", {}, token=AGENT_TOKEN)
     assert resp.status_code == 200, resp.text
     assert resp.json()["data"]["status"] == "success"
+
+
+def test_offline_deny_audit_is_truthful_denied(
+    client, _fresh_grants, mcp_scratch_env, monkeypatch
+):
+    """(a) REPAIR 1: offline DENY must survive as decision='denied' in the audit.
+
+    SWARM_F1_OFFLINE_MCP=1 + a grant on a non-serena tool must fail closed
+    (403). The route's denial event must record decision='denied' with
+    policy='DENY' — i.e. the truthful run() outcome propagated through
+    exc.audit, NOT the conservative 'approval_required' relabel the route
+    used before REPAIR 1. Without this, the audit trail would conceal that a
+    hard DENY (not a human-confirmation flow) was what stopped the call.
+    """
+    monkeypatch.setenv("SWARM_F1_OFFLINE_MCP", "1")
+    _fresh_grants.grant("mcp:sqlite:read_query", 3600)
+    resp = _post(
+        client,
+        "mcp:sqlite:read_query",
+        {"query": "SELECT 1"},
+        token=AGENT_TOKEN,
+    )
+    assert resp.status_code == 403, resp.text
+
+    stored = _read_scratch_events(mcp_scratch_env)
+    denials = [
+        e
+        for e in stored
+        if e["event_type"] == "authorization"
+        and e["source"] == "tools_execute"
+        and e["payload"].get("capability") == "mcp:sqlite:read_query"
+    ]
+    assert len(denials) >= 1, f"no deny event in scratch store: {stored[-5:]}"
+    last = denials[-1]
+    assert last["payload"]["decision"] == "denied", last["payload"]
+    assert last["payload"]["policy"] == "DENY", last["payload"]
+
+
+def test_registration_lookup_is_case_insensitive():
+    """(d) REPAIR 3: registry lookup lowercases server/tool names.
+
+    The capability NAME is lowercased before parsing (agent_runtime.py:114),
+    so a registry that advertises mixed case ('Sqlite'/'ReadQuery') must still
+    resolve capability 'mcp:sqlite:readquery'. Regression covered by direct
+    unit call of the mcp branch (client-free): the lookup built from
+    get_loaded_mcp_tools() is case-normalized and the tool dispatches.
+    """
+    import runtime_v2.services.tool_executor as te
+    from swarm_os.agent_runtime import AgentRuntime
+
+    async def fake_run(tool_name, payload, **kw):
+        assert tool_name == "mcp"
+        return {
+            "ok": True,
+            "result": f"dispatched:{payload['server']}:{payload['tool']}",
+        }
+
+    rt = AgentRuntime(config={})
+    with patch.object(
+        te,
+        "get_loaded_mcp_tools",
+        return_value=[{"server": "Sqlite", "name": "ReadQuery"}],
+    ), patch.object(te, "run", new=fake_run):
+        out = asyncio.run(
+            rt.call_tool("mcp:sqlite:readquery", {"query": "SELECT 1"})
+        )
+    assert out["result"] == "dispatched:sqlite:readquery", out
+
+    # Negative: an unregistered name still 404s (KeyError) regardless of case.
+    with patch.object(
+        te,
+        "get_loaded_mcp_tools",
+        return_value=[{"server": "Sqlite", "name": "ReadQuery"}],
+    ):
+        try:
+            asyncio.run(rt.call_tool("mcp:sqlite:nosuchtool", {}))
+        except KeyError:
+            pass
+        else:
+            raise AssertionError("unregistered tool must raise KeyError (404)")
+
+
+def test_researcher_first_gate_never_fabricates_a_denial(
+    client, _fresh_grants, mcp_scratch_env, monkeypatch
+):
+    """REPAIR 4: the researcher-first gate is WARN-ONLY — it cannot deny.
+
+    verified in source: ResearcherFirstEnforcer.check_and_delegate always
+    returns EnforcementResult(proceed=True) with block_response=None
+    (researcher_first_enforcer.py:126-152; docstring: 'warn-only gate … 
+    Blocking gate … not yet implemented'). The ALLOW-path block at
+    tool_executor.py:1021-1024 is therefore unreachable and no denial marker
+    can ever come from that gate; the ONLY DENY envelopes run() can return
+    (policy DENY at :1040 and stale-pending DENY at :1071) both carry
+    authorization='DENY' already mapped by the mcp branch.
+
+    Asserted contract: a GRANTED (ALLOW) mcp:sqlite:write_query with no
+    prior-researcher context still DISPATCHES — the response is 200 with the
+    real executed result, never 403, never a 200 ok:False masking an
+    authorization denial. The enforcer's WARN ledger is redirected to scratch
+    so the warn-side-effect cannot touch real repo data/.
+    """
+    from runtime_v2.services import tool_executor as te
+
+    # The warn-only path writes a researcher-first ledger entry on repair
+    # actions; its DEFAULT path is real data/researcher_first_ledger.jsonl, so
+    # redirect the global enforcer instance to the scratch dir for this test
+    # (the isolated-event-store rule: no production writer).
+    scratch_ledger = Path(mcp_scratch_env["data"]) / "researcher_first_ledger.jsonl"
+    if te._ENFORCER is not None:
+        monkeypatch.setattr(te._ENFORCER, "ledger_path", scratch_ledger)
+        # on_tool_result's post-dispatch ambiguity detection would spawn a
+        # real agent (live LLM) for empty DDL output — out of scope here and
+        # hermeticity-breaking. The gate assertion under test is
+        # check_and_delegate / the HTTP mapping, so only the LLM-spawning
+        # side effect is stubbed; check_and_delegate stays the REAL warn-only
+        # gate and its ledger write stays real (scratch).
+        async def _no_delegate(*args, **kwargs):
+            return None
+
+        monkeypatch.setattr(te._ENFORCER, "_delegate_researcher", _no_delegate)
+
+    _fresh_grants.grant("mcp:sqlite:write_query", 3600)
+    resp = _post(
+        client,
+        "mcp:sqlite:write_query",
+        {"query": "CREATE TABLE rf_probe(x INTEGER)"},
+        token=AGENT_TOKEN,
+    )
+    # Granted write -> ALLOW -> dispatch. The researcher-first gate is warn-only
+    # and must NOT turn this into 403 or into a 200 ok:False denial envelope.
+    assert resp.status_code == 200, resp.text
+    data = resp.json()["data"]
+    assert data.get("ok") is True, data
+    assert "authorization" not in json.dumps(data), data

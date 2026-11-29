@@ -126,9 +126,16 @@ class AgentRuntime:
 
             # FRESH non-spawning registration read: only tools the manager has
             # ACTUALLY loaded may be called; anything else is not found.
+            # The lookup is case-normalized (server/name lowercased) so a
+            # registry that advertises mixed case still resolves the already-
+            # lowercased capability name (no behavior change for lowercase
+            # registries).
             from runtime_v2.services.tool_executor import get_loaded_mcp_tools
 
-            lookup = {f"{t['server']}:{t['name']}" for t in get_loaded_mcp_tools()}
+            lookup = {
+                f"{t['server'].lower()}:{t['name'].lower()}"
+                for t in get_loaded_mcp_tools()
+            }
             if f"{parts[1]}:{parts[2]}" not in lookup:
                 raise KeyError(capability_name)
 
@@ -156,7 +163,26 @@ class AgentRuntime:
             ):
                 from swarm_os.exceptions import ApprovalRequiredError
 
-                raise ApprovalRequiredError(capability_name, mcp_payload)
+                # D3-Gap1 (truthful denial audit): attach the run() outcome so
+                # the route's denial audit can record the ACTUAL decision.
+                # A policy DENY stays "denied"; a confirmation_required outcome
+                # (no dispatch happened) is "approval_required". Without this,
+                # the route's conservative fallback would relabel a hard DENY
+                # as CONFIRM/approval_required in the audit trail.
+                exc = ApprovalRequiredError(capability_name, mcp_payload)
+                exc.audit = {
+                    "decision": (
+                        "denied"
+                        if result.get("authorization") == "DENY"
+                        else "approval_required"
+                    ),
+                    "policy": str(
+                        result.get("authorization")
+                        or result.get("policy")
+                        or "CONFIRM"
+                    ),
+                }
+                raise exc
             return result
 
         # Enforce approval policy

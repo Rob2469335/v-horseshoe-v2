@@ -51,6 +51,7 @@ router.include_router(chess_trainer_router)
 router.include_router(evidence_router)
 
 from swarm_os.api.dependencies import (
+    TokenScope,
     runtime_dep,
     get_orchestrator,
     _safe_events,
@@ -424,7 +425,11 @@ async def get_tool_policy(tool: str, action: Optional[str] = None):
     response_model=ToolExecuteResponse,
     dependencies=[Depends(verify_agent_scope)],
 )
-async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)):
+async def execute_tool(
+    payload: ToolExecuteRequest,
+    runtime=Depends(runtime_dep),
+    scope: TokenScope = Depends(verify_agent_scope),
+):
     from swarm_os.exceptions import ApprovalRequiredError
 
     if hasattr(runtime, "agent_runtime") and runtime.agent_runtime is not None:
@@ -437,7 +442,13 @@ async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)
             elif hasattr(result, "dict"):
                 result = result.dict()
             if payload.capability.startswith("mcp:"):
-                _emit_mcp_audit(runtime, payload.capability, result)
+                _emit_mcp_audit(
+                    runtime,
+                    payload.capability,
+                    result,
+                    scope=scope,
+                    arguments=payload.payload,
+                )
             return ToolExecuteResponse(
                 status="success", capability=payload.capability, data=result
             )
@@ -447,7 +458,7 @@ async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)
             )
         except ApprovalRequiredError as exc:
             if payload.capability.startswith("mcp:"):
-                _emit_mcp_denial_audit(runtime, payload.capability, exc)
+                _emit_mcp_denial_audit(runtime, payload.capability, exc, scope=scope)
             raise HTTPException(status_code=403, detail="approval required")
         except Exception:
             log.exception("Tool execution failed in agent_runtime.call_tool")
@@ -461,7 +472,13 @@ async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)
             elif hasattr(result, "dict"):
                 result = result.dict()
             if payload.capability.startswith("mcp:"):
-                _emit_mcp_audit(runtime, payload.capability, result)
+                _emit_mcp_audit(
+                    runtime,
+                    payload.capability,
+                    result,
+                    scope=scope,
+                    arguments=payload.payload,
+                )
             return ToolExecuteResponse(
                 status="success", capability=payload.capability, data=result
             )
@@ -471,7 +488,7 @@ async def execute_tool(payload: ToolExecuteRequest, runtime=Depends(runtime_dep)
             )
         except ApprovalRequiredError as exc:
             if payload.capability.startswith("mcp:"):
-                _emit_mcp_denial_audit(runtime, payload.capability, exc)
+                _emit_mcp_denial_audit(runtime, payload.capability, exc, scope=scope)
             raise HTTPException(status_code=403, detail="approval required")
         except Exception:
             log.exception("Tool execution failed in runtime.call_tool")
@@ -498,13 +515,30 @@ def _append_event(runtime: Any, envelope: Any) -> None:
         log.exception("Failed to record mcp audit event")
 
 
-def _emit_mcp_audit(runtime: Any, capability: str, result: Any) -> None:
+def _emit_mcp_audit(
+    runtime: Any,
+    capability: str,
+    result: Any,
+    *,
+    scope: TokenScope | None = None,
+    arguments: Any = None,
+) -> None:
     """Audit an ALLOWED/executed mcp:* invocation on the legacy surface.
 
     Event types match the runtime_v2 agent-loop audit vocabulary
     (authorization + tool_result) so the operator's audit round trip can join
     this surface with the agent loop by run_id="tools-execute".
+
+    D3-Gap2 (audit completeness): each envelope carries the actor scope from
+    the verified token (value-capture only — verify_agent_scope already
+    enforced it), and the tool_result envelope carries an arguments_digest
+    (16-hex sha256 over the canonicalized original request arguments) instead
+    of raw argument values, so the audit records full context without logging
+    request payloads.
     """
+    import hashlib
+    import json
+
     from swarm_os.events.envelope import EventEnvelope
 
     server, tool = _mcp_parts(capability)
@@ -522,16 +556,25 @@ def _emit_mcp_audit(runtime: Any, capability: str, result: Any) -> None:
                 "tool": tool,
                 "decision": "allowed",
                 "policy": policy or "ALLOW",
+                "scope": str(scope) if scope is not None else "",
                 "run_id": "tools-execute",
             },
         ),
     )
+    if isinstance(arguments, dict):
+        arguments_digest = hashlib.sha256(
+            json.dumps(arguments, sort_keys=True).encode("utf-8")
+        ).hexdigest()[:16]
+    else:
+        arguments_digest = ""
     ok = bool(result.get("ok", True)) if isinstance(result, dict) else True
     tool_payload = {
         "capability": capability,
         "server": server,
         "tool": tool,
         "ok": ok,
+        "scope": str(scope) if scope is not None else "",
+        "arguments_digest": arguments_digest,
         "run_id": "tools-execute",
     }
     if isinstance(result, dict) and result.get("error"):
@@ -544,18 +587,34 @@ def _emit_mcp_audit(runtime: Any, capability: str, result: Any) -> None:
     )
 
 
-def _emit_mcp_denial_audit(runtime: Any, capability: str, exc: Exception) -> None:
+def _emit_mcp_denial_audit(
+    runtime: Any,
+    capability: str,
+    exc: Exception,
+    *,
+    scope: TokenScope | None = None,
+) -> None:
     """Audit an mcp:* call that required/demanded approval (-> 403).
 
-    The legacy ApprovalRequiredError does not carry the underlying policy
-    (DENY vs CONFIRM), so the route records the conservative CONFIRM label per
-    the audit contract; decision reflects the 403 the caller received.
+    D3-Gap1 (truthful denial audit): when the raised ApprovalRequiredError
+    carries an ``audit`` dict (attached by ``agent_runtime.call_tool`` from the
+    ACTUAL run() outcome), the recorded decision/policy reflect the truth — a
+    hard policy DENY stays ``decision="denied"`` with the DENY policy. The
+    conservative CONFIRM/approval_required label is kept ONLY as the fallback
+    for exceptions raised outside the mcp branch (no .audit attribute).
     """
     from swarm_os.events.envelope import EventEnvelope
 
     server, tool = _mcp_parts(capability)
     if not server or not tool:
         return
+    audit = getattr(exc, "audit", None)
+    if isinstance(audit, dict):
+        decision = audit.get("decision", "approval_required")
+        policy = audit.get("policy", "CONFIRM")
+    else:
+        decision = "approval_required"
+        policy = "CONFIRM"
     _append_event(
         runtime,
         EventEnvelope.create(
@@ -565,8 +624,9 @@ def _emit_mcp_denial_audit(runtime: Any, capability: str, exc: Exception) -> Non
                 "capability": capability,
                 "server": server,
                 "tool": tool,
-                "decision": "approval_required",
-                "policy": "CONFIRM",
+                "decision": decision,
+                "policy": policy,
+                "scope": str(scope) if scope is not None else "",
                 "run_id": "tools-execute",
                 "detail": str(exc)[:200],
             },
