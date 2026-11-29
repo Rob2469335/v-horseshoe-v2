@@ -181,9 +181,18 @@ def _producer_receipt() -> dict:
 
 
 def _producer_record(receipt: dict, sig: str, run_id: str = "run-producer") -> dict:
-    """A record with the producer's envelope: receipt + sibling receipt_sig."""
+    """A record with the producer's envelope: receipt + sibling receipt_sig.
+
+    The record carries the receipt's ``candidate_id`` so the receipt-kind
+    claim has a mappable identity to bind to (RT-H2 round 10 replay binding);
+    in production that identity lives on the candidate/trajectory record
+    (top level or inside ``content``).
+    """
     record = _record("evidence-producer", VERIFIED_OUTCOME, run_id=run_id)
     record["eval_result"] = {"receipt": receipt, "receipt_sig": sig}
+    for field in ("candidate_id", "evaluation_id", "state_hash"):
+        if receipt.get(field):
+            record[field] = receipt[field]
     return record
 
 
@@ -234,6 +243,82 @@ def test_producer_shape_receipt_sig_reused_across_records_rejected() -> None:
     record_b = _producer_record(receipt_b, sig, run_id="run-other")
     with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
         assert is_eligible(record_b, [record_b]) == (
+            False,
+            REASON_FORGED_VERIFICATION,
+        )
+
+
+# --- RT-H2 (round 10): receipt-kind claims bind to the carrying record ---
+
+
+def test_genuine_receipt_replayed_onto_forged_record_with_different_identity_rejected() -> None:
+    """THE replay vector: a genuine receipt from candidate A pasted onto a
+    FORGED record that claims a DIFFERENT identity must reject — the receipt
+    HMAC verifies, but the identity binding fails."""
+    receipt = _producer_receipt()  # candidate_id "cand-1"
+    sig = _receipt_sig(receipt)
+    forged = _producer_record(receipt, sig, run_id="run-forged")
+    forged["candidate_id"] = "cand-forged-other"  # claims a different candidate
+    with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
+        assert is_eligible(forged, [forged]) == (
+            False,
+            REASON_FORGED_VERIFICATION,
+        )
+
+
+def test_genuine_receipt_replayed_onto_record_without_identity_rejected() -> None:
+    """A genuine receipt pasted onto a record that carries NO mappable identity
+    field at all must reject — no binding can be established (fail closed)."""
+    receipt = _producer_receipt()
+    sig = _receipt_sig(receipt)
+    record = _record("evidence-noid", VERIFIED_OUTCOME, run_id="run-noid")
+    record["eval_result"] = {"receipt": receipt, "receipt_sig": sig}
+    with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
+        assert is_eligible(record, [record]) == (
+            False,
+            REASON_FORGED_VERIFICATION,
+        )
+
+
+def test_receipt_with_no_mappable_identity_rejected_even_with_valid_hmac() -> None:
+    """A correctly-signed receipt whose identity fields have NO counterpart on
+    the record must reject: a valid signature proves the receipt is genuine,
+    but nothing binds it to THIS record."""
+    receipt = {
+        "pass": True,
+        "harness": {"kind": "benchmark"},
+        "evaluator_id": "benchmark-evaluator",
+    }  # no identity fields the record could carry
+    record = _producer_record(receipt, _receipt_sig(receipt), run_id="run-bare")
+    with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
+        assert is_eligible(record, [record]) == (
+            False,
+            REASON_FORGED_VERIFICATION,
+        )
+
+
+def test_receipt_identity_matching_record_accepted_case_insensitively() -> None:
+    """A receipt whose identity fields match the record's (case-insensitively)
+    is accepted — this is the valid web the binding is meant to preserve."""
+    receipt = _producer_receipt()
+    record = _producer_record(receipt, _receipt_sig(receipt), run_id="run-match")
+    record["candidate_id"] = "CAND-1"  # different case, same identity
+    with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
+        assert is_eligible(record, [record]) == (True, "")
+
+
+def test_receipt_identity_binds_through_content_envelope() -> None:
+    """Production records carry identity inside ``content``; a receipt binding
+    against a content-carried field must work the same way."""
+    receipt = _producer_receipt()
+    record = _record("evidence-content", VERIFIED_OUTCOME, run_id="run-content")
+    record["content"] = {"candidate_id": receipt["candidate_id"]}
+    record["eval_result"] = {"receipt": receipt, "receipt_sig": _receipt_sig(receipt)}
+    with patch.dict("os.environ", {"SWARM_ELIGIBILITY_VERIFY_KEY": TEST_KEY}):
+        assert is_eligible(record, [record]) == (True, "")
+        # ...and a content identity that disagrees rejects (no top-level cover).
+        record["content"]["candidate_id"] = "cand-other"
+        assert is_eligible(record, [record]) == (
             False,
             REASON_FORGED_VERIFICATION,
         )

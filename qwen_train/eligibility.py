@@ -32,7 +32,13 @@ recognized and verified:
   scheme — ``json.dumps(receipt, sort_keys=True, separators=(",", ":"),
   ensure_ascii=False)`` — against the same environment key, so receipts
   minted by ``swarm_os/services/prompt_repairer.py::_sign_receipt`` verify
-  unchanged.
+  unchanged. The receipt is additionally BOUND to the record that carries it:
+  its identity fields (``evaluation_id``/``candidate_id``/``state_hash``/
+  ``rule_hash``/… — see ``_RECEIPT_IDENTITY_FIELDS``) must map, matching
+  case-insensitively, to fields on the record (top level or inside
+  ``content``). A receipt with no mappable identity, or one whose identity
+  disagrees with the record, rejects — so a genuine receipt pasted onto a
+  forged record cannot validate.
 
 An invalid, forged, or unverifiable anchor rejects the record
 (``REASON_FORGED_VERIFICATION``) and a missing key fails closed. Records with
@@ -62,6 +68,23 @@ REASON_FORGED_VERIFICATION = "forged_verification"
 # ``swarm_os/services/prompt_repairer.py::_receipt_key`` (lines 181-196).
 _VERIFY_KEY_ENV = "SWARM_ELIGIBILITY_VERIFY_KEY"
 _RECEIPT_KEY_ENV = "SWARM_RECEIPT_KEY"
+
+# Identity fields a PromptRepairer receipt carries (mirrors the receipt
+# construction in ``swarm_os/services/prompt_repairer.py``, lines 1541-1558:
+# eval_id, candidate_id, hypothesis_id, state_hash, governance_version,
+# evaluation_task_id, evaluation_id; ``rule_hash`` rides alongside it on the
+# eval_result envelope). A receipt-kind claim binds to THE record that carries
+# it through these fields (RT-H2 replay binding, round 10).
+_RECEIPT_IDENTITY_FIELDS = (
+    "evaluation_id",
+    "evaluation_task_id",
+    "candidate_id",
+    "state_hash",
+    "rule_hash",
+    "governance_version",
+    "hypothesis_id",
+    "eval_id",
+)
 
 
 def run_key(record: Mapping[str, Any]) -> str:
@@ -121,6 +144,48 @@ def _canonical_receipt_hmac(receipt: Mapping[str, Any], key: bytes) -> str:
         receipt, sort_keys=True, separators=(",", ":"), ensure_ascii=False
     )
     return hmac.new(key, body.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _record_identity_scope(record: Mapping[str, Any]) -> dict[str, Any]:
+    """Flatten the record's mappable identity scope.
+
+    Top-level fields plus the nested ``content`` mapping — the dataset adapter
+    (``build_experience_dataset._as_gate_record``) promotes run identity out of
+    ``content`` for production records, and a receipt identity field may live
+    at either level. Returns a dict so lookups stay O(1).
+    """
+    scope = dict(record)
+    content = record.get("content")
+    if isinstance(content, Mapping):
+        for key, value in content.items():
+            scope.setdefault(key, value)
+    return scope
+
+
+def _receipt_binds_to_record(
+    receipt: Mapping[str, Any], record: Mapping[str, Any]
+) -> bool:
+    """A receipt-kind claim is acceptable ONLY when the receipt's identity
+    fields bind to THIS record (RT-H2 round 10 replay binding).
+
+    Every identity field the receipt carries that ALSO exists on the record
+    (top level or inside ``content``) must match, case-insensitively. At least
+    one such mappable identity field must exist: a receipt with NO mappable
+    identity cannot prove it belongs to this record and is rejected, so a
+    genuine receipt pasted onto a forged record — or onto a record that does
+    not carry the receipt's identity — never validates.
+    """
+    scope = _record_identity_scope(record)
+    mappable = 0
+    for field in _RECEIPT_IDENTITY_FIELDS:
+        if field not in scope:
+            continue
+        mappable += 1
+        record_value = str(scope.get(field) or "").strip().lower()
+        receipt_value = str(receipt.get(field) or "").strip().lower()
+        if not receipt_value or record_value != receipt_value:
+            return False
+    return mappable > 0
 
 
 def hmac_for_record(record: Mapping[str, Any], key: bytes) -> str:
@@ -217,6 +282,12 @@ def _verify_claimed_anchor(record: Mapping[str, Any]) -> bool:
     if kind == "record":
         expected = hmac_for_record(record, anchor_key)
     else:
+        # RT-H2 round 10 (replay binding): a receipt-kind claim is acceptable
+        # ONLY when the receipt's identity fields bind to THIS record. With no
+        # mappable identity, or on any mismatch, fail closed — a genuine receipt
+        # pasted onto a forged record must never validate.
+        if not _receipt_binds_to_record(payload, record):
+            return False
         expected = _canonical_receipt_hmac(payload, anchor_key)
     try:
         return hmac.compare_digest(expected, claimed)
