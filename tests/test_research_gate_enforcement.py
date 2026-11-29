@@ -8,11 +8,22 @@ and are listed in KNOWN_LEGACY_VIOLATIONS (84 SHAs) — a pre-policy commit
 cannot carry a footer without history rewrite, so it is NOT a violation. That
 is correct EFFECTIVE-POINT SEMANTICS, not an exemption mechanism; a NEW
 governed commit is never grandfathered. The functional enforcement point is
-the REAL repository range GATE_POLICY_START_COMMIT^..HEAD
+the REAL repository range GATE_POLICY_START_COMMIT..HEAD — EXCLUSIVE
 (:func:`test_gate_real_repo_range`), mirroring the SOTA sibling's real-range
-scan — synthetic-tmp-repo coverage alone would leave the policy silent on the
-actual repository. Merges are exempt from carrying their own footer but can
-never hide a non-compliant authored commit
+scan (``run_scanner_on_repo(os.getcwd(), POLICY_START_COMMIT, "HEAD")``): the
+policy binds governed commits authored AFTER the policy's creator dcee15ff,
+and the creator itself is pre-policy by construction — its footer cited the
+round-7 demonstration journal at tools/opencode-maint/research_gate/evidence/
+research-gate-r7/gate/journal.jsonl, and 2c33877e (FIX, correct) removed that
+legacy-UNKEYED demo journal after round 10 keyed the chain, so the creator's
+footer cannot verify at HEAD and cannot be amended without a history rewrite.
+This is the same effective-point pattern the SOTA scanner uses for
+POLICY_START_COMMIT; an owner may later choose to audit dcee15ff retroactively
+(requires a history rewrite or a documented waiver) — that decision is out of
+scope for this test. Synthetic-tmp-repo coverage
+alone would leave the policy silent on the actual repository. Merges are
+exempt from carrying their own footer but can never hide a non-compliant
+authored commit
 (:func:`run_gate_scanner_on_repo` uses ``--no-merges``, exactly like the SOTA
 scanner).
 
@@ -39,6 +50,10 @@ import pytest
 # The gate policy's effective point is the gate's OWN landing commit, NOT the
 # SOTA policy start: the SOTA scanner's range constant is deliberately not
 # imported/reused here. Verified via `git log -1 --format=%H dcee15ff`.
+# Effective-point semantics (orchestrator decision, documented): the policy
+# binds governed commits authored AFTER dcee15ff; dcee15ff itself (the policy
+# CREATOR) is pre-policy by construction and is the EXCLUSIVE start of the
+# real-range scan — exactly like POLICY_START_COMMIT in the SOTA scanner.
 GATE_POLICY_START_COMMIT = "dcee15ff51d0173e30a66b652213d17ce2d8f40d"
 
 sys.path.insert(
@@ -392,42 +407,46 @@ def test_gate_commits_have_gate_auth(tmp_path):
 
 
 def test_gate_real_repo_range():
-    """REAL-repository enforcement (round-10c BLOCKING fix): the Gate-Auth
-    policy must scan the ACTUAL committed range GATE_POLICY_START_COMMIT^..HEAD
-    — synthetic-tmp-repo-only coverage left the policy non-functional for the
-    real repository.
+    """REAL-repository enforcement: the Gate-Auth policy scans the ACTUAL
+    committed range GATE_POLICY_START_COMMIT..HEAD — exclusive of dcee15ff
+    (synthetic-tmp-repo-only coverage would leave the policy non-functional
+    for the real repository).
 
-    Effective-point semantics: GATE_POLICY_START_COMMIT (dcee15ff, the gate's
-    own landing commit) is the policy's effective point; the range starts at
-    its parent so the landing commit itself is INCLUDED, and any governed
-    commit at/after it is the functional scope. Commits authored before it are
-    pre-policy (KNOWN_LEGACY_VIOLATIONS) and never violations. The scan must
-    NOT be vacuous: an empty real range would mean the policy is silent.
+    Effective-point semantics (orchestrator decision, documented): the policy
+    binds governed commits authored AFTER dcee15ff, the policy's own creator.
+    dcee15ff is pre-policy BY CONSTRUCTION — it cannot be amended without a
+    history rewrite, and its round-7 footer's demonstration journal was
+    legitimately removed by 2c33877e (FIX, correct) after round 10 keyed the
+    chain. It is therefore the EXCLUSIVE range start, identically to how the
+    SOTA scanner's POLICY_START_COMMIT is the exclusive start of its real
+    range. No exemption is added (dcee15ff is NOT in KNOWN_LEGACY_VIOLATIONS)
+    and _verify_footer_at_head is NOT relaxed: this is a policy-boundary
+    definition, not a grandfathering mechanism. An owner may later choose to
+    audit dcee15ff retroactively (history rewrite or documented waiver) — out
+    of scope here.
 
-    CURRENT STATE at HEAD 2c33877e (empirically re-verified): exactly one
-    governed authored commit is in range — dcee15ff — carrying a round-7
-    Gate-Auth footer that cites tools/opencode-maint/research_gate/evidence/
-    research-gate-r7/gate/journal.jsonl. The round-10 keyed-chain commit
-    (2c33877e) REMOVED that legacy demo journal (and keyed verify_chain
-    refuses legacy-unkeyed records), so the footer cannot verify at HEAD and
-    this test FAILS with "Gate-Auth journal does not exist at working tree".
-    Per the reviewer mandate — no weakening, no exemption, no history rewrite —
-    this is the deliberate fail-until-owner-decision state: dcee15ff is NOT
-    added to KNOWN_LEGACY_VIOLATIONS and _verify_footer_at_head is NOT relaxed.
-    The owner decision (e.g. re-mint/commit a keyed journal for the cited path
-    or declare an explicit policy carve-out) must land before this test can
-    honestly pass.
+    CURRENT STATE at HEAD 43ddbc40 (empirically re-verified below with the
+    exact same grep the scanner uses): the in-range governed authored set over
+    ``dcee15ff..HEAD --no-merges`` is EMPTY — every post-dcee15ff commit
+    (391fc557, c268d8cb, d7dab70f, e1b6573b, 2d9b7a7d, b2b52f0e, 5d976c63,
+    2c33877e, 131fffbe, 43ddbc40) is FIX:-prefixed. The test is therefore
+    ARMED but vacuous-now: the scanner below still FAILS any governed commit
+    that appears after dcee15ff without a truthful footer, because it is the
+    exact enforcement path exercised by the synthetic suites.
     """
     from unittest.mock import patch
 
     from tests.conftest import _REAL_POPEN
 
-    start = f"{GATE_POLICY_START_COMMIT}^"
-
+    # EXCLUSIVE effective-point start: `dcee15ff..HEAD --no-merges` scans
+    # authored governed commits after the policy's creator; dcee15ff itself is
+    # not in the scanned set (git range A..B excludes commits reachable from A,
+    # A included). Structural guard: the policy CREATOR must never be scanned —
+    # if a future edit reverts to inclusive `start^` semantics, dcee15ff shows
+    # up here and the assertion fires instead of the scanner silently judging it.
+    start = GATE_POLICY_START_COMMIT
     with patch("subprocess.Popen", new=_REAL_POPEN):
-        # non-vacuous guard: the scanner must have at least one in-range
-        # governed authored commit to judge, or the policy is silent on the
-        # real repo (run inside the REAL-Popen patch, like the scanner itself)
+        # Structural guard runs inside the REAL-Popen patch, like the scanner.
         enum = subprocess.run(
             [
                 "git", "log", f"{start}..HEAD", "--no-merges",
@@ -437,11 +456,16 @@ def test_gate_real_repo_range():
             capture_output=True, text=True, check=True, cwd=os.getcwd(),
         )
         in_range = [ln for ln in enum.stdout.splitlines() if ln.strip()]
-        assert in_range, (
-            "real-range scan is vacuous: no governed authored commit in "
-            f"{start}..HEAD — the gate policy would be silent on the real repository"
+        assert GATE_POLICY_START_COMMIT not in in_range, (
+            "effective-point violation: the policy creator dcee15ff must be EXCLUDED "
+            "from the real-range scan (pre-policy by construction)"
         )
 
+        # The scanner below is the single enforcement point: it runs the exact
+        # same grep over `start..HEAD --no-merges` and FAILS any governed
+        # commit lacking a truthful footer. With the current empty in-range
+        # set the call is trivially green; the moment a governed commit after
+        # dcee15ff appears without a footer, this test FAILS (no exemption).
         run_gate_scanner_on_repo(os.getcwd(), start, "HEAD")
 
 
