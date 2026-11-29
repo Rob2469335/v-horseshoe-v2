@@ -309,8 +309,11 @@ def _valid_journal(tmp_repo: Path, mission: str) -> Path:
     that lacks MISSION_CREATED -> PREFLIGHTED -> PLAN. This matches the
     operator's preflight-first platform rule, so the fixture constructs the
     full valid chain. Since round 10 the chain is KEYED (SWARM_GATE_KEY
-    HMAC), so the record hashes are computed with the gate module's keyed
-    hash exactly like a real journal."""
+    HMAC), and since round 10c the keyed COUNT ANCHOR sidecar must exist too
+    (verify_chain refuses a journal whose record count differs from
+    <journal>.chainlen — that sidecar is exactly how journal truncation is
+    detected), so the fixture mints both with the gate module's real
+    functions."""
     journal = tmp_repo / ".opencode" / "evidence" / mission / "gate" / "journal.jsonl"
     journal.parent.mkdir(parents=True, exist_ok=True)
 
@@ -330,6 +333,7 @@ def _valid_journal(tmp_repo: Path, mission: str) -> Path:
         records.append(record)
         prev = record["record_hash"]
     journal.write_text("\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8")
+    rg._write_anchor(journal, len(records))
     return journal
 
 
@@ -513,6 +517,10 @@ TRAVERSAL_MISSIONS = [
     ".\\..\\up",
     "mission" * 20,  # 140 chars > 64
     "",
+    # RT round 10c: "" and ".." are whole-name reserved entries that resolve
+    # the evidence dir to the evidence root itself / its parent
+    ".",
+    "..",
 ]
 
 
@@ -553,11 +561,14 @@ def test_mission_evidence_dir_and_execute_act_refuse_before_write(tmp_path):
 
 def test_legacy_dash_underscore_mission_names_accepted(tmp_path):
     """Names with legacy dash/underscore/dot forms (still single-segment) keep
-    working: --mission legacy-mission_x.y provisions normally."""
+    working: --mission legacy-mission_x.y provisions normally. RT round 10c:
+    names CONTAINING dots (a..b, a_b-1) are still fine — only whole-name
+    reserved entries "." and ".." (or standalone dot segments) are refused."""
     tmp_repo = tmp_path / "repo"
     tmp_repo.mkdir()
     (tmp_repo / ".opencode").mkdir(parents=True)
-    for mission in ("legacy-mission_x.y", "m1-2026.11", "Mission_2"):
+    for mission in ("legacy-mission_x.y", "m1-2026.11", "Mission_2",
+                    "a..b", "a_b-1"):
         assert preflight._valid_mission(mission) is True
         mission_dir = preflight.mission_evidence_dir(tmp_repo, mission)
         assert mission_dir == tmp_repo / ".opencode" / "evidence" / mission

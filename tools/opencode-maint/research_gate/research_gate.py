@@ -58,6 +58,20 @@ Guardrails (fail-closed)
   envelope inside the keyed chain; a token whose nonce already appears in the
   chain is refused, so a COPIED token cannot replay -- consumption is
   persistent, not just file deletion.
+* TRUNCATION ANCHOR (round 10c): every successful transition also persists a
+  KEYED sidecar ``<journal>.chainlen`` holding the journal's total record
+  count (HMAC-SHA256 of the count with ``SWARM_GATE_KEY``), written atomically
+  (tmp + ``os.replace``). :func:`verify_chain` recomputes the count from the
+  records it read and REFUSES on ANY mismatch -- missing/unparseable anchor,
+  count drift, or MAC drift -- with the message "journal truncated/rewritten
+  (anchor mismatch) — possible token replay". This closes the coverage hole
+  where a same-user file-writer holding a copy of a keyed one-shot token
+  truncates the journal to before a consuming record and replays it: the
+  truncated prefix still verifies because the hash chain carries no length
+  anchor, so truncation must be made LOUD. RESIDUAL (documented): prevention
+  of same-user replay ultimately requires the OS separation boundary
+  (owner-gated access); this mechanism only makes truncation detectable and
+  fails closed -- it cannot stop a user who legitimately owns the token flow.
 * RECONCILED — at least one evidence artifact that *exists* at transition time
   (sha256 recorded) AND at least one SOTA ref (title + http(s) url) AND a valid
   PREFLIGHT verdict artifact among the cited evidence: a JSON file carrying
@@ -293,6 +307,66 @@ class _JournalFileLock:
 # --------------------------------------------------------------------------
 # journal I/O + chain verification
 # --------------------------------------------------------------------------
+# --------------------------------------------------------------------------
+# terminal truncation anchor — keyed count sidecar (<journal>.chainlen)
+# --------------------------------------------------------------------------
+def _chainlen_path(journal: Path) -> Path:
+    """Sidecar path for the keyed count anchor (sits next to the journal)."""
+    return Path(str(journal) + ".chainlen")
+
+
+def _anchor_mac(count: int) -> str:
+    """HMAC-SHA256 of the canonical count string with ``SWARM_GATE_KEY``."""
+    return hmac.new(
+        _require_key(), f"{count}\n".encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+
+
+def _write_anchor(journal: Path, count: int) -> None:
+    """Atomically persist the keyed count anchor after a successful append.
+
+    tmp + ``os.replace``: a torn/partial anchor file is never observable.
+    Readers fail closed on ANY mismatch anyway; we simply never leave one to
+    be read.
+    """
+    anchor = _chainlen_path(journal)
+    tmp = Path(str(anchor) + ".tmp")
+    tmp.write_text(f"{count}\n{_anchor_mac(count)}\n", encoding="utf-8")
+    os.replace(tmp, anchor)
+
+
+def _anchor_errors(journal: Path, count: int) -> list[str]:
+    """Fail-closed check that the keyed count anchor equals ``count``.
+
+    Returns [] when the on-disk anchor is present, well-formed, its count
+    equals ``count`` and its keyed MAC verifies. ANY other state — missing
+    anchor, malformed content, count drift (truncation/rewrite) or MAC drift
+    (tampering) — returns the single truncation message; the anchor has no
+    legitimate alternative state. Never raises.
+    """
+    message = (
+        "journal truncated/rewritten (anchor mismatch) — possible token replay"
+    )
+    anchor = _chainlen_path(journal)
+    try:
+        lines = anchor.read_text(encoding="utf-8").splitlines()
+        if len(lines) != 2:
+            return [message]
+        claimed = int(lines[0].strip())
+        mac = lines[1].strip()
+    except (OSError, ValueError):
+        return [message]
+    if claimed != count:
+        return [message]
+    try:
+        expected = _anchor_mac(count)
+    except ValueError:
+        return [message]  # key absent: fail closed like the rest of verify_chain
+    if not hmac.compare_digest(mac, expected):
+        return [message]
+    return []
+
+
 def _read_records(journal: Path) -> list[dict]:
     """Read journal lines into dicts. Raises on unparseable lines."""
     if not journal.is_file():
@@ -344,6 +418,12 @@ def verify_chain(journal: str | Path | list[dict]) -> tuple[bool, list[str]]:
     are keyed with the SWARM_GATE_KEY MAC (fail-closed): a journal with
     records cannot verify when the key is absent, and a re-derived journal
     (plain SHA-256 recomputation) fails the keyed check.
+
+    Round 10c: for a journal PATH the record count is additionally checked
+    against the keyed terminal anchor (<journal>.chainlen) persisted at the
+    last successful transition. A same-user file-writer who truncates the
+    journal to before a consuming record leaves the shorter chain internally
+    valid, so the count anchor is what makes truncation LOUD.
     """
     errors: list[str] = []
     if isinstance(journal, (str, Path)):
@@ -400,6 +480,11 @@ def verify_chain(journal: str | Path | list[dict]) -> tuple[bool, list[str]]:
             "journal shows activity (PLAN+) but is missing the required "
             "PREFLIGHTED record"
         )
+
+    # RT round 10c: keyed count anchor (path form only; the in-memory list
+    # form is used by transition() which checks the anchor separately).
+    if isinstance(journal, (str, Path)):
+        errors.extend(_anchor_errors(path, len(records)))
 
     return (not errors), errors
 
@@ -681,6 +766,17 @@ def transition(mission: str, op: str, phase: str, evidence_paths=None,
                 ok, chain_errors = verify_chain(records)
                 if not ok:
                     return False, {"error": f"prior journal invalid: {'; '.join(chain_errors)}"}
+                # RT round 10c: the on-disk count must equal the keyed anchor
+                # written at the last successful transition — a journal
+                # truncated to a still-valid prefix must refuse before append.
+                # A fresh journal (no records) has no anchor yet: nothing can
+                # have been truncated, so the check only binds non-empty state.
+                if records:
+                    anchor_errors = _anchor_errors(journal, len(records))
+                    if anchor_errors:
+                        return False, {
+                            "error": f"prior journal invalid: {'; '.join(anchor_errors)}"
+                        }
 
                 # terminal phase: nothing may follow VERIFIED
                 if records and records[-1].get("phase") == TERMINAL_PHASE:
@@ -933,6 +1029,10 @@ def transition(mission: str, op: str, phase: str, evidence_paths=None,
                 with open(journal, "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(record, sort_keys=False) + "\n")
                     fh.flush()
+                # RT round 10c: persist the keyed count anchor atomically — the
+                # total record count AFTER this append. Failing closed on a
+                # torn write is the safe direction (next verify refuses).
+                _write_anchor(journal, len(records) + 1)
                 return True, record
 
             except (OSError, ValueError) as exc:

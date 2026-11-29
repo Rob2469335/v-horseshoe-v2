@@ -46,6 +46,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import json
+import os
 import re
 import shutil
 import socket
@@ -67,10 +68,26 @@ MISSION_EVIDENCE_REL = Path(".opencode") / "evidence"
 # (RT round 10: ``--mission ..\..\..\Temp\x`` must refuse with no side effect).
 _MISSION_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
+# RT round 10c: reserved names that resolve the mission evidence dir outside
+# the per-mission subdir — "." is the evidence root itself, ".." is its parent.
+# Also refused: any name carrying a standalone "." / ".." segment (the regex
+# already bans literal separators; the segment pin keeps the semantic guarded
+# against future grammar changes).
+_RESERVED_MISSION_SEGMENTS = (".", "..")
+
 
 def _valid_mission(mission: str) -> bool:
     """Return True only for a mission name that cannot escape the evidence root."""
-    return bool(_MISSION_RE.match((mission or "").strip()))
+    name = (mission or "").strip()
+    if not _MISSION_RE.match(name):
+        return False
+    # whole-name "." / ".." resolve <evidence>/<mission> to the evidence root
+    # itself or its parent — outside the per-mission subdir
+    if os.path.normpath(name) in _RESERVED_MISSION_SEGMENTS:
+        return False
+    if any(seg in _RESERVED_MISSION_SEGMENTS for seg in re.split(r"[\\/]+", name)):
+        return False
+    return True
 
 # The 10 live agent fleet definitions (deliberately named exactly; *.before-*
 # artifacts are excluded by not listing them).
@@ -640,12 +657,22 @@ def mission_evidence_dir(repo_root: Path, mission: str) -> Path:
 
     Fail-closed (RT round 10): an invalid mission name (path separator, ``..``,
     drive letter, oversize) is refused BEFORE any mkdir/write — a traversal
-    mission must never escape the evidence root.
+    mission must never escape the evidence root. RT round 10c: "."/".." are
+    reserved, and the normalised candidate path is containment-checked against
+    the evidence root, so the pre-act boundary holds even when a caller bypasses
+    CLI validation.
     """
     if not _valid_mission(mission):
         raise ValueError(
             f"invalid mission name {mission!r} (must match "
-            r"^[A-Za-z0-9._-]{1,64}$; no path separators or traversal)"
+            r"^[A-Za-z0-9._-]{1,64}$; no path separators, traversal, "
+            r"or dot-reserved names)"
+        )
+    evidence_root = (repo_root / MISSION_EVIDENCE_REL).resolve()
+    candidate = (evidence_root / mission).resolve()
+    if candidate != evidence_root and evidence_root not in candidate.parents:
+        raise ValueError(
+            f"invalid mission name {mission!r}: resolves outside the evidence root"
         )
     return repo_root / MISSION_EVIDENCE_REL / mission
 
@@ -880,14 +907,15 @@ def main(argv=None) -> int:
     parser.add_argument("--request-elevation", action="store_true", help="fire ONE UAC-style elevation prompt on the first elevation_required capability")
     args = parser.parse_args(argv)
 
-    # RT round 10 (mission traversal): refuse an invalid mission BEFORE any
-    # probe/provision side effect; a traversal mission never reaches the
-    # evidence root.
+    # RT round 10/10c (mission traversal + reserved dot names): refuse an
+    # invalid mission BEFORE any probe/provision side effect; a traversal or
+    # "."/".." mission never reaches the evidence root.
     if not _valid_mission(args.mission):
         print(json.dumps({
             "ready": False,
             "error": f"invalid mission name {args.mission!r} "
-                     "(must match ^[A-Za-z0-9._-]{1,64}$; no traversal)",
+                     "(must match ^[A-Za-z0-9._-]{1,64}$; no traversal or "
+                     "dot-reserved names)",
         }))
         print("PREFLIGHT ERROR invalid mission", file=sys.stderr)
         return 1

@@ -990,3 +990,81 @@ def test_verify_chain_refuses_without_key(tmp_path, monkeypatch):
         assert any("SWARM_GATE_KEY" in e for e in errors)
     finally:
         rg._set_gate_key(GATE_KEY)
+
+
+# --------------------------------------------------------------------------
+# RT round 10c: terminal truncation anchor — journal truncation is LOUD
+# --------------------------------------------------------------------------
+def test_10c_truncated_journal_fails_only_on_anchor(tmp_path, monkeypatch):
+    """A same-user file-writer truncating the journal to N-1 records leaves an
+    internally-valid keyed chain (the hash chain carries no length anchor), so
+    the failure must come EXCLUSIVELY from the count anchor: verify_chain
+    fails with the truncation message and no other error, and the NEXT
+    transition refuses before appending."""
+    journal = tmp_path / "j.jsonl"
+    monkeypatch.setenv("RESEARCH_GATE_JOURNAL", str(journal))
+    mission, op = "m10c1", "op10c1"
+    evidence = _evidence_file(tmp_path)
+    _build_to_reconciled(tmp_path, journal, mission, op, monkeypatch, [evidence])
+    ok, errors = rg.verify_chain(journal)
+    assert ok, errors
+
+    lines = journal.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 5  # CREATED, PREFLIGHTED, PLAN, RESEARCH, RECONCILED
+    # truncate to N-1: every remaining record still chains (valid prefix)
+    journal.write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
+
+    # (b) verify_chain fails ONLY because of the anchor
+    ok, errors = rg.verify_chain(journal)
+    assert ok is False
+    assert errors == [
+        "journal truncated/rewritten (anchor mismatch) — possible token replay"
+    ], errors
+
+    # the next transition must refuse too (nothing appended to a truncated
+    # journal that verifies as a prefix — the anchor is checked pre-append)
+    ok, payload = rg.transition(
+        mission, op, "RECONCILED",
+        evidence_paths=_evidence_args(tmp_path, evidence),
+        sota_refs=[("T", "https://example.com")])
+    assert ok is False
+    assert "prior journal invalid" in payload["error"]
+    assert "anchor mismatch" in payload["error"], payload
+
+    # (c) key absent: the anchor check fails closed like the rest
+    rg._set_gate_key(None)
+    try:
+        ok, errors = rg.verify_chain(journal)
+        assert ok is False
+        assert any("SWARM_GATE_KEY" in e for e in errors)
+    finally:
+        rg._set_gate_key(GATE_KEY)
+
+
+def test_10c_tampered_anchor_fails(tmp_path, monkeypatch):
+    """The anchor is keyed: a count tamper and a MAC tamper both refuse."""
+    journal = tmp_path / "j.jsonl"
+    monkeypatch.setenv("RESEARCH_GATE_JOURNAL", str(journal))
+    mission, op = "m10c2", "op10c2"
+    evidence = _evidence_file(tmp_path)
+    _build_to_reconciled(tmp_path, journal, mission, op, monkeypatch, [evidence])
+    ok, errors = rg.verify_chain(journal)
+    assert ok, errors
+
+    anchor = rg._chainlen_path(journal)
+    lines = anchor.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2 and lines[0] == "5"
+    # (a) count tampered (claims one more record than the journal has)
+    anchor.write_text(f"{int(lines[0]) + 1}\n{lines[1]}\n", encoding="utf-8")
+    ok, errors = rg.verify_chain(journal)
+    assert ok is False
+    assert "anchor mismatch" in errors[0]
+    # (b) MAC tampered (count stays honest; the keyed MAC must still refuse)
+    anchor.write_text(f"{lines[0]}\ntampered-mac\n", encoding="utf-8")
+    ok, errors = rg.verify_chain(journal)
+    assert ok is False
+    assert "anchor mismatch" in errors[0]
+    # honest chain -> ok (restored anchor verifies again)
+    rg._write_anchor(journal, 5)
+    ok, errors = rg.verify_chain(journal)
+    assert ok, errors
