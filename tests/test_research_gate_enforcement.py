@@ -1,12 +1,20 @@
 """CI commit scanner — every authored governed commit requires a Gate-Auth footer.
 
 Mirrors the structure, fixtures and _REAL_POPEN approach of
-tests/test_agent_sota_enforcement.py (read first). The gate policy is NEW: all
-governed commits committed before this round predate the Gate-Auth requirement
-and are listed in KNOWN_LEGACY_VIOLATIONS (84 SHAs, the full governed history in
-POLICY_START_COMMIT..HEAD). Merges are exempt from carrying their own footer but
-can never hide a non-compliant authored commit (:func:`run_gate_scanner_on_repo`
-uses ``--no-merges``, exactly like the SOTA scanner).
+tests/test_agent_sota_enforcement.py (read first). The gate policy is NEW
+(effective point = the gate's own landing commit GATE_POLICY_START_COMMIT,
+dcee15ff): governed commits authored BEFORE the gate existed are pre-policy
+and are listed in KNOWN_LEGACY_VIOLATIONS (84 SHAs) — a pre-policy commit
+cannot carry a footer without history rewrite, so it is NOT a violation. That
+is correct EFFECTIVE-POINT SEMANTICS, not an exemption mechanism; a NEW
+governed commit is never grandfathered. The functional enforcement point is
+the REAL repository range GATE_POLICY_START_COMMIT^..HEAD
+(:func:`test_gate_real_repo_range`), mirroring the SOTA sibling's real-range
+scan — synthetic-tmp-repo coverage alone would leave the policy silent on the
+actual repository. Merges are exempt from carrying their own footer but can
+never hide a non-compliant authored commit
+(:func:`run_gate_scanner_on_repo` uses ``--no-merges``, exactly like the SOTA
+scanner).
 
 Beyond footer PRESENCE the scanner is fail-closed on footer TRUTHFULNESS at HEAD:
 (a) a Gate-Auth footer that references a journal path which does not exist at
@@ -28,9 +36,10 @@ from pathlib import Path
 
 import pytest
 
-# Reuse the REAL policy range constant from the SOTA enforcement test so both
-# scanners gate the same history window.
-from tests.test_agent_sota_enforcement import POLICY_START_COMMIT  # noqa: F401
+# The gate policy's effective point is the gate's OWN landing commit, NOT the
+# SOTA policy start: the SOTA scanner's range constant is deliberately not
+# imported/reused here. Verified via `git log -1 --format=%H dcee15ff`.
+GATE_POLICY_START_COMMIT = "dcee15ff51d0173e30a66b652213d17ce2d8f40d"
 
 sys.path.insert(
     0, str(Path(__file__).resolve().parents[1] / "tools" / "opencode-maint")
@@ -54,11 +63,14 @@ def _gate_key_fixture(monkeypatch):
     yield
     _set_gate_key(None)
 
-# The governed-prefix grammar. Matched CASE-INSENSITIVELY (RT round 10): a
-# lowercased 'arch(api):' subject must be scanned exactly like 'ARCH(api):',
-# so casing can never dodge the footer requirement.
+# The governed-prefix grammar, single-sourced here. Case-insensitive
+# enforcement is the scanner's git log grep (--regexp-ignore-case, RT round 10):
+# a lowercased 'arch(api):' subject must be scanned exactly like 'ARCH(api):',
+# so casing can never dodge the footer requirement. (RT round 10c: the unused
+# Python-level case-insensitive matcher _GOVERNED_PREFIX_MATCH_CI was REMOVED —
+# git's --regexp-ignore-case is the single enforcement point and a second,
+# divergent matcher could only create a false-exemption surface.)
 GOVERNED_PREFIX_RE = r"^(ARCH|INFRA|API|DOMAIN|SERVICE)(\([a-z0-9_-]+\))?:"
-_GOVERNED_PREFIX_MATCH_CI = re.compile(GOVERNED_PREFIX_RE, re.IGNORECASE | re.MULTILINE)
 # The CANONICAL (case-sensitive) form: only commits matching THIS were governed
 # when the policy started, i.e. ONLY they may be grandfathered in the legacy
 # set. A commit that matches only case-insensitively (e.g. 'arch(api):') is a
@@ -265,9 +277,10 @@ def run_gate_scanner_on_repo(repo_dir, start_commit, end_commit,
             "--no-merges",
             "--extended-regexp",
             # RT round 10: the governed-prefix grep is CASE-INSENSITIVE, so
-            # 'arch(api):' cannot dodge the footer by casing.
+            # 'arch(api):' cannot dodge the footer by casing. The grammar is
+            # single-sourced from GOVERNED_PREFIX_RE (round 10c).
             "--regexp-ignore-case",
-            r"--grep=^(ARCH|INFRA|API|DOMAIN|SERVICE)(\([a-z0-9_-]+\))?:",
+            f"--grep={GOVERNED_PREFIX_RE}",
             "--format=%H%n%B%n---COMMIT_SEP---",
         ],
         capture_output=True, text=True, check=True, cwd=repo_dir,
@@ -376,6 +389,60 @@ def test_gate_commits_have_gate_auth(tmp_path):
         with pytest.raises(Failed, match="verify_chain"):
             run_gate_scanner_on_repo(str(repo), base, _rev(repo),
                                      legacy_exemptions=set())
+
+
+def test_gate_real_repo_range():
+    """REAL-repository enforcement (round-10c BLOCKING fix): the Gate-Auth
+    policy must scan the ACTUAL committed range GATE_POLICY_START_COMMIT^..HEAD
+    — synthetic-tmp-repo-only coverage left the policy non-functional for the
+    real repository.
+
+    Effective-point semantics: GATE_POLICY_START_COMMIT (dcee15ff, the gate's
+    own landing commit) is the policy's effective point; the range starts at
+    its parent so the landing commit itself is INCLUDED, and any governed
+    commit at/after it is the functional scope. Commits authored before it are
+    pre-policy (KNOWN_LEGACY_VIOLATIONS) and never violations. The scan must
+    NOT be vacuous: an empty real range would mean the policy is silent.
+
+    CURRENT STATE at HEAD 2c33877e (empirically re-verified): exactly one
+    governed authored commit is in range — dcee15ff — carrying a round-7
+    Gate-Auth footer that cites tools/opencode-maint/research_gate/evidence/
+    research-gate-r7/gate/journal.jsonl. The round-10 keyed-chain commit
+    (2c33877e) REMOVED that legacy demo journal (and keyed verify_chain
+    refuses legacy-unkeyed records), so the footer cannot verify at HEAD and
+    this test FAILS with "Gate-Auth journal does not exist at working tree".
+    Per the reviewer mandate — no weakening, no exemption, no history rewrite —
+    this is the deliberate fail-until-owner-decision state: dcee15ff is NOT
+    added to KNOWN_LEGACY_VIOLATIONS and _verify_footer_at_head is NOT relaxed.
+    The owner decision (e.g. re-mint/commit a keyed journal for the cited path
+    or declare an explicit policy carve-out) must land before this test can
+    honestly pass.
+    """
+    from unittest.mock import patch
+
+    from tests.conftest import _REAL_POPEN
+
+    start = f"{GATE_POLICY_START_COMMIT}^"
+
+    with patch("subprocess.Popen", new=_REAL_POPEN):
+        # non-vacuous guard: the scanner must have at least one in-range
+        # governed authored commit to judge, or the policy is silent on the
+        # real repo (run inside the REAL-Popen patch, like the scanner itself)
+        enum = subprocess.run(
+            [
+                "git", "log", f"{start}..HEAD", "--no-merges",
+                "--extended-regexp", "--regexp-ignore-case",
+                f"--grep={GOVERNED_PREFIX_RE}", "--format=%H",
+            ],
+            capture_output=True, text=True, check=True, cwd=os.getcwd(),
+        )
+        in_range = [ln for ln in enum.stdout.splitlines() if ln.strip()]
+        assert in_range, (
+            "real-range scan is vacuous: no governed authored commit in "
+            f"{start}..HEAD — the gate policy would be silent on the real repository"
+        )
+
+        run_gate_scanner_on_repo(os.getcwd(), start, "HEAD")
 
 
 # --------------------------------------------------------------------------
