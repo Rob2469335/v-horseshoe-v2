@@ -1,0 +1,13 @@
+file,rule,line,decision,reviewer,status
+docs/sota/openrouter-ai-docs-features-model-routing.txt,generic-api-key,1,REFERENCE_NOT_LITERAL,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+docs/sota/openrouter-ai-docs-api-reference-overview.txt,generic-api-key,1,REFERENCE_NOT_LITERAL,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+docs/TELEMETRY_ACCEPTANCE_SPEC.v7-AGENT-REPORTS/run_adversarial_matrix.py,generic-api-key,2282,REQUIRES_MANUAL_REVIEW,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+docs/sota/openrouter-ai-docs-features-provider-routing.txt,generic-api-key,1,REFERENCE_NOT_LITERAL,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+docs/sota/openrouter-ai-docs-api-reference-overview.html,generic-api-key,1419,REQUIRES_MANUAL_REVIEW,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+docs/sota/openrouter-ai-docs-features-model-routing.html,generic-api-key,1553,REQUIRES_MANUAL_REVIEW,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+docs/sota/openrouter-ai-docs-api-reference-overview.html,generic-api-key,1421,REQUIRES_MANUAL_REVIEW,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+docs/sota/openrouter-ai-docs-features-model-routing.html,generic-api-key,1555,REQUIRES_MANUAL_REVIEW,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+docs/sota/openrouter-ai-docs-features-provider-routing.html,generic-api-key,4274,REQUIRES_MANUAL_REVIEW,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+docs/sota/openrouter-ai-docs-features-provider-routing.html,generic-api-key,4276,REQUIRES_MANUAL_REVIEW,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+qwen_train/f2_vm_rollback.ps1,generic-api-key,29,REQUIRES_MANUAL_REVIEW,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW
+tests/test_w5_integration.py,generic-api-key,29,REFERENCE_NOT_LITERAL,orchestrator-heuristic,PENDING_INDEPENDENT_REVIEW

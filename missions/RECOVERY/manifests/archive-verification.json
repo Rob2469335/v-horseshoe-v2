@@ -1,0 +1,30 @@
+{
+  "destination": "C:\\Users\\rober\\Projects\\_oaep-archive\\2026-12-03",
+  "safety_checks": {
+    "repo_realpath": "C:\\Users\\rober\\Projects\\v-horseshoe-v2",
+    "dest_realpath": "C:\\Users\\rober\\Projects\\_oaep-archive\\2026-12-03",
+    "dest_inside_repo": false,
+    "dest_exists": false,
+    "parent_realpath": "C:\\Users\\rober\\Projects\\_oaep-archive",
+    "parent_matches": true,
+    "pre_existing_files": 0
+  },
+  "files_expected": 4041,
+  "files_verified": 4041,
+  "collisions": 0,
+  "mismatches": 0,
+  "missing_source": 0,
+  "manifest_copies": {
+    "backup-manifest.csv": "OK",
+    "evidence-manifest-draft.csv": "OK",
+    "opencode-classification.csv": "OK",
+    "baseline-verified.json": "OK",
+    "status-porcelain.txt": "OK",
+    "status-porcelain-v2.txt": "OK",
+    "baseline-report.json": "OK",
+    "dependencies.diff": "OK",
+    "schemas.diff": "OK"
+  },
+  "sample_collision": [],
+  "sample_mismatch": []
+}
