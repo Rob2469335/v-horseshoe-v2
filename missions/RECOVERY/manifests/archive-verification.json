@@ -1,11 +1,11 @@
 {
-  "destination": "C:\\Users\\rober\\Projects\\_oaep-archive\\2026-12-03",
+  "destination": "<archive>",
   "safety_checks": {
-    "repo_realpath": "C:\\Users\\rober\\Projects\\v-horseshoe-v2",
-    "dest_realpath": "C:\\Users\\rober\\Projects\\_oaep-archive\\2026-12-03",
+    "repo_realpath": "<repo>",
+    "dest_realpath": "<archive>",
     "dest_inside_repo": false,
     "dest_exists": false,
-    "parent_realpath": "C:\\Users\\rober\\Projects\\_oaep-archive",
+    "parent_realpath": "<archive-parent>",
     "parent_matches": true,
     "pre_existing_files": 0
   },

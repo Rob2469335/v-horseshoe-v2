@@ -7,7 +7,7 @@ This file is the repository-side index for evidence held in the archive. Raw bul
 
 | Field | Value |
 |---|---|
-| Root | `C:\Users\rober\Projects\v-horseshoe-v2` |
+| Root | `<repo root>` |
 | Branch | `agent/s8-build-policy-v2` |
 | HEAD (unchanged) | `26a29e246bd7496c83f273aef56696e0aa63ec32` |
 | Working tree | 670 porcelain entries at mission start; 539 porcelain entries after quarantine and before the Group 0 commit (untracked directories collapse, so 581 removed files reduced the entry count by ~138, not 581) |
@@ -25,7 +25,7 @@ This file is the repository-side index for evidence held in the archive. Raw bul
 
 ## Archive
 
-Destination: `C:\Users\rober\Projects\_oaep-archive\2026-12-03\`
+Destination: `..\_oaep-archive\2026-12-03\`
 
 - Archived baseline files verified: **4,041 / 4,041** — the dirty set captured before the mission wrote its own documents.
 - A later re-count found **4,042**; the single delta is `missions/RECOVERY/2026-12-03-autonomous-repository-recovery.md` itself (28,801 B, written after the backup). Arithmetic closes exactly: 293,378,423 - 293,349,622 = 28,801. No baseline file is unaccounted for.
@@ -37,13 +37,14 @@ Destination: `C:\Users\rober\Projects\_oaep-archive\2026-12-03\`
 ## Quarantine
 
 - 581 candidates archived, SHA-256 verified, then removed from the working tree.
+- 15 tracked deletions (`tools/opencode-maint/**` and others) are pre-existing and unstaged; they are not part of Group 0 and still need a Group 2 disposition.
 - Destination re-verification: **581 / 581** archive copies re-hashed against source hashes; see `manifests/quarantine-verification.json`.
 - Blocked: 0 tracked, 0 changed-since-classification, 0 collisions, 0 copy mismatches.
 - Held back by instruction: `v/` (2), `utf8` (1), `.rob/` (10), `oc_exec/` (10), `.opencode/_loop_probe/` (6).
 
 ## Security
 
-- Gitleaks 8.30.1: 8,584 findings; **12 in commit-candidate trees** (all `generic-api-key`); all high-signal credential findings are in gitignored `data/` or archive-only evidence. Report SHA-256 `0DF0F0B2565FEB1B35961DA9AA8D0CF8E800791151DB38434EA2364A7000EB38`.
+- Gitleaks 8.30.1: 8,584 findings. The high-signal credential rules (AWS/GCP/GitHub OAuth/Telegram/private-key) fire only in gitignored `data/` or archive-only evidence. **12 `generic-api-key` hits are in commit-candidate trees and are NOT adjudicated**: `manifests/gitleaks-adjudication.csv` marks all 12 `PENDING_INDEPENDENT_REVIEW`, 8 as `REQUIRES_MANUAL_REVIEW`. Any commit touching those paths is gated on that review. Report SHA-256 `0DF0F0B2565FEB1B35961DA9AA8D0CF8E800791151DB38434EA2364A7000EB38`.
 - Six filename-shaped files: **zero content findings**; per-finding adjudication is `manifests/gitleaks-adjudication.csv` (12 candidate-tree findings, 8 pending manual review).
 - `classification`, `git_disposition` and `reason` columns are intentionally blank in `evidence-index.csv`; full disposition is Group 5 work, not Group 0.
 - `%TEMP%` backup non-mutation is attested by its manifest, not by a post-copy re-hash.
