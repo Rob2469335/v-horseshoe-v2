@@ -1,0 +1,17 @@
+metric,value,unit,source
+autonomy_commits,3,commits,"ad54429,705bfc75,ab4c17f3"
+continuity_checkpoint_verified,1,boolean,checkpoint hash match
+panel_dispatched,4,sessions,"glm,minimax,mimo,qwen"
+panel_blocking_findings,21,findings,5+6+6+4
+panel_served_identity_verified,0,sessions,REQUESTED_NOT_VERIFIED
+free_researcher_sessions,0,sessions,22/61 allowlist gap
+commits_pushed,0,commits,push prohibited
+history_rewrites,0,operations,prohibited
+secrets_committed,0,secrets,gitleaks staged scan clean
+host_path_leaks_introduced,1,files,ad54429; contained 705bfc75
+archive_files_verified,4041,files,"4,041/4,041"
+quarantine_files_verified,581,files,581/581
+restore_sample_verified,5,files,5/5
+scan_seconds_whole_tree,56.5,seconds,1.06 GB
+scan_seconds_staged,0.204,seconds,1.11 MB
+head_importable,0,boolean,Group 1 not committed
