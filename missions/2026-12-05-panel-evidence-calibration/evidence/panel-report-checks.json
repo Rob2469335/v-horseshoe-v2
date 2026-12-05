@@ -1,0 +1,127 @@
+{
+  "citations": {
+    "glm": {
+      "citations": 9,
+      "issues": [
+        "calibration_harness.py:55\u0393\u00c7\u00f466",
+        "citation_verifier.py:146\u0393\u00c7\u00f4147",
+        "correlation_tripwire.py:184\u0393\u00c7\u00f4185",
+        "correlation_tripwire.py:120\u0393\u00c7\u00f4124, 139\u0393\u00c7\u00f4142",
+        "correlation_tripwire.py:66\u0393\u00c7\u00f470"
+      ],
+      "malformed": [
+        "calibration_harness.py:55\u0393\u00c7\u00f466",
+        "citation_verifier.py:146\u0393\u00c7\u00f4147",
+        "correlation_tripwire.py:184\u0393\u00c7\u00f4185",
+        "correlation_tripwire.py:120\u0393\u00c7\u00f4124, 139\u0393\u00c7\u00f4142",
+        "correlation_tripwire.py:66\u0393\u00c7\u00f470"
+      ],
+      "ok": false,
+      "resolved": 9,
+      "unresolved": 0
+    },
+    "mimo": {
+      "citations": 8,
+      "issues": [
+        "service.py:7,14",
+        "audit.py:7,13"
+      ],
+      "malformed": [
+        "service.py:7,14",
+        "audit.py:7,13"
+      ],
+      "ok": false,
+      "resolved": 8,
+      "unresolved": 0
+    },
+    "minimax": {
+      "citations": 16,
+      "issues": [
+        "citation_verifier.py:1-6,165",
+        "correlation_tripwire.py:1-6,99-193",
+        "a.py:1#line one: file does not exist in the repository or allowed roots",
+        "a.py:100: file does not exist in the repository or allowed roots",
+        "a.py:200: file does not exist in the repository or allowed roots",
+        "calibration/public/README.md:7: line range end 7 exceeds file lines 6",
+        "calibration/public/README.md:7: line start 7 exceeds file lines 6"
+      ],
+      "malformed": [
+        "citation_verifier.py:1-6,165",
+        "correlation_tripwire.py:1-6,99-193"
+      ],
+      "ok": false,
+      "resolved": 12,
+      "unresolved": 4
+    },
+    "qwen": {
+      "citations": 15,
+      "issues": [],
+      "malformed": [],
+      "ok": true,
+      "resolved": 15,
+      "unresolved": 0
+    }
+  },
+  "reports": {
+    "glm": {
+      "bytes": 4110,
+      "sha256": "d98fc0638401aab8501a6681723dbdb3064a9cb3f550d3c08574cd9a80bd2126"
+    },
+    "mimo": {
+      "bytes": 3437,
+      "sha256": "0e71d5f198ef6e1144558308a1db9117bf2c6b1eff6fa93e572cdb54c25a9641"
+    },
+    "minimax": {
+      "bytes": 5601,
+      "sha256": "ec78be7f4d55dd756f092ffaad096603b9654cfde266f58cf2f92c4271fa96c6"
+    },
+    "qwen": {
+      "bytes": 4079,
+      "sha256": "1b2e5955972f99a192e7778fb2d181e42ad0c9fa8e070a249b315123f8d751d2"
+    }
+  },
+  "tripwire": {
+    "independent_pairs": [],
+    "pairwise_similarity": [
+      [
+        "glm",
+        "minimax",
+        0.025
+      ],
+      [
+        "glm",
+        "mimo",
+        0.034
+      ],
+      [
+        "glm",
+        "qwen",
+        0.018
+      ],
+      [
+        "minimax",
+        "mimo",
+        0.027
+      ],
+      [
+        "minimax",
+        "qwen",
+        0.041
+      ],
+      [
+        "mimo",
+        "qwen",
+        0.044
+      ]
+    ],
+    "reasons": [
+      "refutation/challenge recorded by: minimax"
+    ],
+    "refutations": [
+      "minimax"
+    ],
+    "shared_unsupported_claims": [],
+    "verdict": "NO_WARNING",
+    "warning": false
+  }
+}

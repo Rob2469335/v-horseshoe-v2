@@ -1,0 +1,593 @@
+{
+  "info": {
+    "id": "ses_db7b715a0ffeAKU8ovyO29HQ0h",
+    "parentID": "ses_db84f7ea6ffeus1r7p5MnXQcNO",
+    "projectID": "669aab0947fb9c6289963d1493b2dcb02beba24a",
+    "agent": "architect",
+    "model": {
+      "id": "glm-5.3-flash",
+      "providerID": "opencode-go",
+      "variant": "default"
+    },
+    "cost": 0,
+    "tokens": {
+      "input": 30712,
+      "output": 1288,
+      "reasoning": 2012,
+      "cache": {
+        "read": 107712,
+        "write": 0
+      }
+    },
+    "outcome": "succeeded",
+    "time": {
+      "created": 1796509068811,
+      "updated": 1796509182353,
+      "busy": 1796509069081,
+      "idle": 1796509182368
+    },
+    "title": "Panel verifier GLM",
+    "location": {
+      "directory": "C:\\Users\\rober\\Projects\\v-horseshoe-v2"
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_24848ee10001aIGKh3ppwPMxvd",
+      "time": {
+        "created": 1796509069503
+      },
+      "text": "You are a subagent spawned by another session.\nExact-route panel review, GLM. Read-only; no edits, no tests run, no credentials.\n\nRead:\n- missions/2026-12-05-panel-evidence-calibration/MISSION.md\n- missions/2026-12-05-panel-evidence-calibration/citation_verifier.py\n- missions/2026-12-05-panel-evidence-calibration/correlation_tripwire.py\n- missions/2026-12-05-panel-evidence-calibration/calibration_harness.py\n- missions/2026-12-05-panel-evidence-calibration/calibration/public/ (public files only)\n- tests/test_panel_evidence_citation_verifier.py\n- tests/test_panel_correlation_tripwire.py\n- tests/test_panel_calibration_harness.py\n- tools/panel_dispatch_contract.py (protected; read only)\n\nDo NOT read calibration/private/answer-key.json. Do not evaluate models or claim statistical independence.\n\nReview deterministic citation resolution, correlation heuristics, and calibration access-control honesty. Find bypasses, false positives/negatives, test gaps, and any claim that overstates what is proven. Cover exactly: ## INDEPENDENTLY VERIFIED / ## ATTEMPTED BREAKS / ## ASSUMPTIONS CHALLENGED / ## COULD NOT VERIFY / ## DISAGREEMENTS. Max 600 words. Advisory only.",
+      "type": "user"
+    },
+    {
+      "id": "msg_24848f150001CC4Swc38jGLRBM",
+      "time": {
+        "created": 1796509069676,
+        "firstToken": 1796509071970,
+        "streamed": 1796509072317,
+        "completed": 1796509072371
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Let me read the mission files.",
+          "native": {
+            "reasoningField": "reasoning_content"
+          },
+          "time": {
+            "created": 1796509071973,
+            "completed": 1796509072250
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-856e2966915f1c15",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/MISSION.md"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/MISSION.md, lines 1-315\n1: # MISSION: Resume Panel Upgrade ΓÇö Evidence Verification and Calibration\n2: \n3: ## FIRST ACTION\n4: \n5: Save this complete mission to:\n6: \n7: `missions/2026-12-05-panel-evidence-calibration/MISSION.md`\n8: \n9: Read it back and report:\n10: - Repository-relative and absolute path.\n11: - UTF-8 byte size.\n12: - Line count.\n13: - Full SHA-256.\n14: - Confirmation that the saved file matches this mission.\n15: \n16: Then STOP and wait for `/goal`.\n17: \n18: Do not begin research or implementation before receiving `/goal`.\n19: \n20: ---\n21: \n22: ## OBJECTIVE\n23: \n24: Resume the existing panel-upgrade mission independently of the OAEP Hyper-V pilot.\n25: \n26: The panel must become better at:\n27: \n28: 1. Independently finding defects.\n29: 2. Challenging evidence rather than accepting assertions.\n30: 3. Identifying reviewer agreement that lacks independent justification.\n31: 4. Measuring actual model performance under harder, controlled conditions.\n32: \n33: The panel remains advisory. Deterministic tests and explicit owner authorization remain authoritative.\n34: \n35: **Do not make panel-upgrade progress conditional on OAEP pilot completion.** Continue plain-code research, tests, calibration, and proposed improvements independently. OAEP isolation and tool-access work may proceed on its own track.\n36: \n37: ## AUTHORIZATION BOUNDARIES\n38: \n39: Authorization is limited to plain code, tests, research, and proposed diffs.\n40: \n41: You may create and modify files only inside:\n42: - `missions/2026-12-05-panel-evidence-calibration/`\n43: - `tests/`\n44: \n45: Existing protected files may be read for research but not modified.\n46: \n47: Proposed changes to protected files must be saved as separate reviewable patches inside the mission directory.\n48: \n49: The following restrictions are mandatory:\n50: \n51: - No writes to `.opencode/**`.\n52: - No writes to `AGENTS.md`.\n53: - No writes to `skills/**`.\n54: - Do not modify the existing panel contract without explicit authorization.\n55: - Do not read, print, hash, copy, move, or modify credential files or credential values.\n56: - No host or Hyper-V commands.\n57: - No token operations or environment changes.\n58: - No Git staging, commit, push, reset, rebase, stash, or clean.\n59: - Preserve all existing panel evidence, calibration results, session IDs, and original Qwen attempts.\n60: - Do not overwrite, replace, or silently discard previous attempts or reports.\n61: - Do not claim implementation or verification that has not actually occurred.\n62: \n63: If a required change falls outside these boundaries, prepare a proposal and identify the required owner authorization. Do not perform the change.\n64: \n65: ## DISPATCH AND MODEL-PARTICIPATION RULES\n66: \n67: Before every model dispatch:\n68: \n69: 1. Verify that the exact requested route is available.\n70: 2. Use the configured four-model panel without silent substitutions.\n71: 3. Record requested model identity and actual served model identity.\n72: 4. Record session IDs and dispatch outcomes.\n73: 5. Preserve original prompts, attempts, outputs, and relevant evidence.\n74: 6. Distinguish unavailable routes, failed dispatches, refusals, incomplete responses, and useful findings.\n75: \n76: Use local Qwen first for eligible engineering attempts.\n77: \n78: Preserve and report its original attempt, including refusal, failure, delay, or useful findings. Do not replace an unsuccessful first attempt with a later result and present the later result as the original.\n79: \n80: Do not fabricate model participation, tool use, route availability, capability, or evidence.\n81: \n82: A model's assertion that it inspected something is not proof that it did. Where possible, corroborate participation and evidence through deterministic records.\n83: \n84: ## OBJECTIVE 1 ΓÇö DETERMINISTIC CITATION VERIFIER\n85: \n86: Build a deterministic verifier that checks whether evidence citations resolve to actual repository evidence.\n87: \n88: At minimum, verify:\n89: \n90: - Cited files exist.\n91: - Cited line ranges exist.\n92: - Line ranges are valid and within file boundaries.\n93: - Referenced text or evidence anchors resolve.\n94: - Referenced hashes and versions match where applicable.\n95: - Missing, stale, malformed, or out-of-range citations fail validation.\n96: \n97: Create negative tests covering:\n98: \n99: 1. Fabricated citation such as `gateway.py:999999`.\n100: 2. Citation to a deleted or nonexistent file.\n101: 3. Invalid or reversed line ranges.\n102: 4. Stale file hash.\n103: 5. Citation to a different version of a file.\n104: 6. Malformed citation syntax.\n105: 7. Evidence anchor that no longer exists.\n106: \n107: The verifier must distinguish two separate questions:\n108: \n109: **Deterministic resolution:** Does the cited evidence exist, and does the reference resolve to the claimed location and version?\n110: \n111: **Semantic support:** Does that evidence actually support the associated claim?\n112: \n113: The deterministic verifier may establish the first. It must not claim to establish the second merely because a file and line range resolve.\n114: \n115: Semantic support remains an independent review responsibility.\n116: \n117: Report exactly what the verifier establishes and what remains outside its capability.\n118: \n119: ## OBJECTIVE 2 ΓÇö REVIEWER-CORRELATION TRIP-WIRE\n120: \n121: Develop a trip-wire that detects suspicious reviewer agreement.\n122: \n123: The purpose is to identify agreement without independent justification, not to force reviewers to disagree.\n124: \n125: Test at least these cases:\n126: \n127: 1. Four identical `PASS` reports with no meaningful notes.\n128: 2. Near-identical reports with superficial wording changes.\n129: 3. Identical unsupported claims repeated across reviewers.\n130: 4. Legitimately identical conclusions supported by different evidence.\n131: 5. Reports that explicitly challenge or refute another reviewer's findings.\n132: 6. Different conclusions supported by independently resolved evidence.\n133: \n134: The trip-wire must:\n135: \n136: - Identify suspicious similarities in findings, reasoning, evidence references, and unsupported assertions.\n137: - Distinguish shared conclusions from shared justification.\n138: - Recognize when reviewers independently reach the same conclusion using different evidence.\n139: - Preserve all underlying reviewer reports and evidence.\n140: - Produce an explicit review warning rather than automatically rejecting a panel result.\n141: \n142: Do not claim statistical independence from textual differences alone.\n143: \n144: Document the limits of the detector, including false positives and cases it cannot reliably distinguish.\n145: \n146: ## OBJECTIVE 3 ΓÇö HARDER CALIBRATION\n147: \n148: Improve the existing calibration beyond the current five-seed floor test.\n149: \n150: Create controlled calibration fixtures that include:\n151: \n152: - Interacting defects.\n153: - Multi-file defects.\n154: - Multi-source evidence requirements.\n155: - Clean controls with no defect.\n156: - Hidden holdout fixtures.\n157: - Repeated trials.\n158: - False-positive opportunities.\n159: - Cases where the correct answer is `NOT ESTABLISHED`.\n160: \n161: Answer keys must not be accessible to reviewers during evaluation.\n162: \n163: Do not rely on obscure filenames as a substitute for access control.\n164: \n165: Test the actual filesystem, tool, and permission boundary used to protect answers.\n166: \n167: For each evaluation, record:\n168: \n169: - Fixture identity.\n170: - Access permissions.\n171: - Enforcement mechanism.\n172: - Negative-test results.\n173: - Whether answer-key access was prevented.\n174: - Number of trials.\n175: - Sample size.\n176: - Findings and misses.\n177: - False positives.\n178: - Unsupported claims.\n179: - Evidence quality.\n180: - Reproducibility limitations.\n181: \n182: Test whether the answer-key boundary actually works. A documented intention or a hidden filename is not proof of enforcement.\n183: \n184: Use repeated trials where appropriate. Report sample-size limitations and avoid unsupported statistical significance claims.\n185: \n186: Do not describe a fixture as hidden or blind unless the access boundary was actually tested.\n187: \n188: ## OBJECTIVE 4 ΓÇö MODEL COMPARISON\n189: \n190: Compare model performance using evidence-backed measures only.\n191: \n192: Report:\n193: \n194: - Unique valid findings.\n195: - Findings shared across models.\n196: - Shared misses.\n197: - False positives.\n198: - Unsupported claims.\n199: - Evidence quality.\n200: - Citation-resolution quality.\n201: - Reproducibility.\n202: - Performance on clean controls.\n203: - Performance on interacting and multi-file defects.\n204: - Correct use of `NOT ESTABLISHED`.\n205: \n206: Do not assign model specialties, rankings, or superiority without sufficient evidence.\n207: \n208: The existing five-seed calibration remains a floor test, not a model ranking.\n209: \n210: Do not treat repeated identical findings as multiple independent discoveries without examining their evidence and provenance.\n211: \n212: Distinguish:\n213: \n214: - A finding that is correct.\n215: - A finding supported by resolving evidence.\n216: - A finding independently reproduced.\n217: - A finding that remains unverified.\n218: \n219: ## OBJECTIVE 5 ΓÇö PRESERVE EXISTING PANEL WORK\n220: \n221: Preserve the existing implementation and its evidence.\n222: \n223: Protected existing work includes:\n224: \n225: - `tools/panel_dispatch_contract.py`\n226: - Its 60 contract tests.\n227: - Blind-review and refutation stages.\n228: - Five-section report requirements.\n229: - Existing calibration fixtures and results.\n230: - Existing panel reports and session IDs.\n231: - Availability-first panel skill.\n232: - Compensation matrix.\n233: \n234: Do not modify protected files without explicit authorization.\n235: \n236: Read and assess the existing work before proposing changes. Avoid duplicating functionality that is already implemented and tested.\n237: \n238: Where improvements require changes to protected files, create separate, reviewable proposed patches inside:\n239: \n240: `missions/2026-12-05-panel-evidence-calibration/`\n241: \n242: Clearly identify the target file, relevant lines, proposed behavior, rationale, tests, and authorization required.\n243: \n244: Preserve the distinction between existing proven behavior and proposed future enforcement.\n245: \n246: ## REQUIRED DELIVERABLES\n247: \n248: Produce the following, to the extent authorized and supported by evidence:\n249: \n250: 1. Deterministic citation verifier and tests.\n251: 2. Reviewer-correlation trip-wire and tests.\n252: 3. Harder calibration fixtures.\n253: 4. Hidden-answer access-control tests.\n254: 5. Repeated-trial results.\n255: 6. Evidence-based model comparison report.\n256: 7. Proposed diffs for protected panel files.\n257: 8. Exact file-and-line evidence.\n258: 9. Artifact hashes.\n259: 10. Verdict-first final report.\n260: \n261: For each deliverable, distinguish:\n262: \n263: - Implemented behavior.\n264: - Tests actually executed.\n265: - Static checks actually performed.\n266: - Results that were independently reproduced.\n267: - Proposed changes not yet applied.\n268: - Work blocked by authorization or missing capabilities.\n269: \n270: Use these evidence labels consistently:\n271: \n272: - **PROVEN** ΓÇö directly demonstrated by reproducible evidence.\n273: - **SUPPORTED** ΓÇö evidence supports the claim but does not fully establish it.\n274: - **NOT ESTABLISHED** ΓÇö evidence is insufficient or the test was not performed.\n275: - **GOVERNANCE GAP** ΓÇö required authority, enforcement, or ownership is missing.\n276: - **REQUIRES OWNER ACTION/AUTHORIZATION** ΓÇö work cannot proceed within current boundaries.\n277: \n278: Never convert a proposal, static inspection, model assertion, or unexecuted test into a proven result.\n279: \n280: ## FINAL REPORT REQUIREMENTS\n281: \n282: Begin with a concise verdict.\n283: \n284: Report:\n285: \n286: 1. What was already present before this mission.\n287: 2. What was newly implemented.\n288: 3. What tests were actually executed and their exact results.\n289: 4. What was independently reproduced.\n290: 5. What remains unverified or not established.\n291: 6. Whether reviewer correlation was detected and how it was handled.\n292: 7. Whether hidden-answer access control was actually enforced and tested.\n293: 8. What the model comparison can and cannot establish.\n294: 9. Protected-file changes proposed but not applied.\n295: 10. Outstanding governance gaps and owner actions.\n296: 11. Exact evidence paths, line references, and artifact hashes.\n297: \n298: Preserve the original model attempts and session evidence.\n299: \n300: Do not claim the panel is production-ready, statistically independent, or objectively ranked unless the evidence actually establishes those claims.\n301: \n302: ## COMPLETION BOUNDARY\n303: \n304: This mission does not authorize:\n305: \n306: - Changes to protected panel files.\n307: - Changes to `.opencode/**`, `AGENTS.md`, or `skills/**`.\n308: - Credential or token operations.\n309: - Host or Hyper-V operations.\n310: - OAEP pilot execution.\n311: - Git staging, commits, pushes, or history modification.\n312: \n313: No commit or push.\n314: \n315: The mission is complete only when the deliverables and their verification status are reported honestly. Unfinished work must remain explicitly unfinished."
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509071977,
+            "ran": 1796509072260,
+            "completed": 1796509072340
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-a17159199362a61e",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/citation_verifier.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/citation_verifier.py, lines 1-178\n1: \"\"\"Deterministic citation resolution for panel reports.\n2: \n3: This module answers only: does a cited path/line range exist, is it inside the repository,\n4: does an optional anchor occur there, and does an optional expected file hash match?\n5: It does NOT establish that the cited text supports the associated claim.\n6: Semantic support remains an independent reviewer responsibility.\n7: \"\"\"\n8: \n9: from __future__ import annotations\n10: \n11: import hashlib\n12: import re\n13: from dataclasses import dataclass, field\n14: from pathlib import Path\n15: from typing import Mapping\n16: \n17: CITATION_RE = re.compile(\n18:     r\"(?<![\\w])\"\n19:     r\"(?P<file>[\\w./\\\\-]+\\.\\w+)\"\n20:     r\":(?P<start>\\d+)\"\n21:     r\"(?:-(?P<end>\\d+))?\"\n22:     r\"(?:#(?P<anchor>[^\\s`'\\\"<>]+))?\"\n23: )\n24: CANDIDATE_RE = re.compile(r\"(?<![\\w])(?P<file>[\\w./\\\\-]+\\.\\w+):(?P<tail>[^\\s`'\\\"<>]*)\")\n25: _VALID_TAIL = re.compile(r\"\\d+(?:-\\d+)?(?:#[^\\s`'\\\"<>]+)?\")\n26: \n27: \n28: @dataclass(frozen=True)\n29: class Citation:\n30:     path: str\n31:     start: int\n32:     end: int\n33:     anchor: str | None\n34:     raw: str\n35: \n36: \n37: @dataclass\n38: class ResolvedCitation:\n39:     citation: Citation\n40:     exists: bool\n41:     line_count: int\n42:     excerpt: str | None\n43:     file_sha256: str | None\n44:     issues: list[str] = field(default_factory=list)\n45: \n46:     @property\n47:     def resolved(self) -> bool:\n48:         return self.exists and not self.issues\n49: \n50: \n51: @dataclass\n52: class CitationReport:\n53:     citations: list[ResolvedCitation] = field(default_factory=list)\n54:     malformed: list[str] = field(default_factory=list)\n55: \n56:     @property\n57:     def ok(self) -> bool:\n58:         return not self.malformed and all(item.resolved for item in self.citations)\n59: \n60:     @property\n61:     def issues(self) -> list[str]:\n62:         result = list(self.malformed)\n63:         for item in self.citations:\n64:             result.extend(f\"{item.citation.raw}: {issue}\" for issue in item.issues)\n65:         return result\n66: \n67: \n68: def parse_citations(text: str) -> tuple[list[Citation], list[str]]:\n69:     citations: list[Citation] = []\n70:     malformed: list[str] = []\n71:     valid_raw: set[str] = set()\n72:     for match in CITATION_RE.finditer(text):\n73:         start = int(match.group(\"start\"))\n74:         end = int(match.group(\"end\") or match.group(\"start\"))\n75:         path = match.group(\"file\").replace(\"\\\\\", \"/\")\n76:         if path.startswith(\"./\"):\n77:             path = path[2:]\n78:         citations.append(\n79:             Citation(\n80:                 path=path,\n81:                 start=start,\n82:                 end=end,\n83:                 anchor=match.group(\"anchor\"),\n84:                 raw=match.group(0),\n85:             )\n86:         )\n87:         valid_raw.add(match.group(0))\n88:     for match in CANDIDATE_RE.finditer(text):\n89:         raw = match.group(0)\n90:         if raw in valid_raw:\n91:             continue\n92:         tail = match.group(\"tail\")\n93:         if not _VALID_TAIL.fullmatch(tail):\n94:             malformed.append(raw)\n95:     return citations, malformed\n96: \n97: \n98: def _inside(root: Path, candidate: Path) -> bool:\n99:     try:\n100:         candidate.resolve().relative_to(root.resolve())\n101:         return True\n102:     except ValueError:\n103:         return False\n104: \n105: \n106: def _resolve_one(\n107:     citation: Citation,\n108:     repo_root: Path,\n109:     *,\n110:     expected_hashes: Mapping[str, str] | None,\n111:     anchors: Mapping[str, str] | None,\n112: ) -> ResolvedCitation:\n113:     issues: list[str] = []\n114:     if citation.start < 1 or citation.end < 1:\n115:         issues.append(\"line numbers must be >= 1\")\n116:     if citation.start > citation.end:\n117:         issues.append(\"reversed line range\")\n118:     relative = Path(citation.path)\n119:     if relative.is_absolute():\n120:         issues.append(\"absolute path is not allowed\")\n121:         return ResolvedCitation(citation, False, 0, None, None, issues)\n122:     if \"..\" in relative.parts:\n123:         issues.append(\"path traversal is not allowed\")\n124:         return ResolvedCitation(citation, False, 0, None, None, issues)\n125:     path = repo_root / relative\n126:     if not _inside(repo_root, path):\n127:         issues.append(\"path escapes the repository root\")\n128:         return ResolvedCitation(citation, False, 0, None, None, issues)\n129:     if not path.is_file():\n130:         issues.append(\"file does not exist\")\n131:         return ResolvedCitation(citation, False, 0, None, None, issues)\n132: \n133:     raw = path.read_bytes()\n134:     sha = hashlib.sha256(raw).hexdigest()\n135:     text = raw.decode(\"utf-8\", errors=\"replace\")\n136:     lines = text.splitlines()\n137:     line_count = len(lines)\n138:     if citation.end > line_count:\n139:         issues.append(f\"line range end {citation.end} exceeds file lines {line_count}\")\n140:     if citation.start > line_count:\n141:         issues.append(f\"line start {citation.start} exceeds file lines {line_count}\")\n142:     excerpt = None\n143:     if not issues:\n144:         excerpt = \"\\n\".join(lines[citation.start - 1 : citation.end])\n145:     if expected_hashes:\n146:         key = citation.path\n147:         expected = expected_hashes.get(key) or expected_hashes.get(key.replace(\"/\", \"\\\\\"))\n148:         if expected and expected.lower() != sha.lower():\n149:             issues.append(\"file hash does not match the expected version\")\n150:     anchor = citation.anchor or (anchors or {}).get(citation.raw)\n151:     if anchor:\n152:         haystack = excerpt if excerpt is not None else \"\\n\".join(lines)\n153:         if anchor not in haystack:\n154:             issues.append(\"evidence anchor does not occur in the cited lines\")\n155:     return ResolvedCitation(citation, True, line_count, excerpt, sha, issues)\n156: \n157: \n158: def verify_citations(\n159:     text: str,\n160:     repo_root: str | Path,\n161:     *,\n162:     expected_hashes: Mapping[str, str] | None = None,\n163:     anchors: Mapping[str, str] | None = None,\n164: ) -> CitationReport:\n165:     \"\"\"Resolve citations deterministically; do not assess semantic support.\"\"\"\n166: \n167:     citations, malformed = parse_citations(text)\n168:     root = Path(repo_root)\n169:     resolved = [\n170:         _resolve_one(\n171:             citation,\n172:             root,\n173:             expected_hashes=expected_hashes,\n174:             anchors=anchors,\n175:         )\n176:         for citation in citations\n177:     ]\n178:     return CitationReport(citations=resolved, malformed=malformed)"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509071981,
+            "ran": 1796509072267,
+            "completed": 1796509072346
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-8bf519570fa04c19",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/correlation_tripwire.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/correlation_tripwire.py, lines 1-193\n1: \"\"\"Reviewer-correlation trip-wire.\n2: \n3: Warns when reviewers appear to agree without independent justification. It is a textual\n4: similarity heuristic, not a statistical independence test. A warning routes the reports to\n5: human/reviewer inspection; it never rejects or overrides a panel result.\n6: \"\"\"\n7: \n8: from __future__ import annotations\n9: \n10: import re\n11: from dataclasses import dataclass, field\n12: from difflib import SequenceMatcher\n13: \n14: SECTIONS = (\n15:     \"INDEPENDENTLY VERIFIED\",\n16:     \"ATTEMPTED BREAKS\",\n17:     \"ASSUMPTIONS CHALLENGED\",\n18:     \"COULD NOT VERIFY\",\n19:     \"DISAGREEMENTS\",\n20: )\n21: _EMPTY_WORDS = {\"none\", \"n/a\", \"na\", \"nothing\", \"no notes\", \"not established\", \"no\"}\n22: _REFUTE_RE = re.compile(\n23:     r\"\\b(refute|refuted|refutation|disagree|disagreement|contradict|contradicts|\"\n24:     r\"wrong|unsupported|not supported|challenge|challenged)\\b\",\n25:     re.IGNORECASE,\n26: )\n27: _CITATION_RE = re.compile(r\"[\\w./\\\\-]+\\.\\w+:\\d+\")\n28: \n29: \n30: @dataclass(frozen=True)\n31: class Report:\n32:     name: str\n33:     text: str\n34: \n35: \n36: @dataclass\n37: class TripwireResult:\n38:     warning: bool\n39:     reasons: list[str] = field(default_factory=list)\n40:     pairwise_similarity: list[tuple[str, str, float]] = field(default_factory=list)\n41:     shared_unsupported_claims: list[str] = field(default_factory=list)\n42:     independent_pairs: list[tuple[str, str]] = field(default_factory=list)\n43:     refutations: list[str] = field(default_factory=list)\n44: \n45:     @property\n46:     def verdict(self) -> str:\n47:         return \"WARN\" if self.warning else \"NO_WARNING\"\n48: \n49: \n50: def _sections(text: str) -> dict[str, str]:\n51:     bodies = {section: [] for section in SECTIONS}\n52:     current: str | None = None\n53:     for line in text.splitlines():\n54:         stripped = line.strip()\n55:         heading = next(\n56:             (section for section in SECTIONS if stripped == f\"## {section}\"), None\n57:         )\n58:         if heading:\n59:             current = heading\n60:             continue\n61:         if current:\n62:             bodies[current].append(line)\n63:     return {section: \"\\n\".join(lines).strip() for section, lines in bodies.items()}\n64: \n65: \n66: def _verdict(text: str) -> str:\n67:     matches = re.findall(r\"\\b(PASS|FAIL)\\b\", text, re.IGNORECASE)\n68:     if not matches:\n69:         return \"NOT_ESTABLISHED\"\n70:     return matches[0].upper()\n71: \n72: \n73: def _normalize(text: str) -> str:\n74:     text = re.sub(r\"`[^`]*`\", \" \", text.lower())\n75:     text = re.sub(r\"[^a-z0-9\\s]\", \" \", text)\n76:     return \" \".join(text.split())\n77: \n78: \n79: def _words(text: str) -> list[str]:\n80:     return [word for word in _normalize(text).split() if word]\n81: \n82: \n83: def _meaningful(body: str) -> bool:\n84:     words = [word for word in _words(body) if word not in _EMPTY_WORDS]\n85:     return len(words) >= 3\n86: \n87: \n88: def _claims(text: str) -> set[str]:\n89:     claims = set()\n90:     for line in text.splitlines():\n91:         stripped = line.strip()\n92:         if stripped.startswith((\"-\", \"*\")):\n93:             claim = re.sub(r\"\\s+\", \" \", stripped.lstrip(\"-* \").strip().lower())\n94:             if claim and len(claim.split()) >= 2:\n95:                 claims.add(claim)\n96:     return claims\n97: \n98: \n99: def detect_correlation(reports: list[Report]) -> TripwireResult:\n100:     \"\"\"Return a warning plus reasons; never rejects the reports.\"\"\"\n101: \n102:     result = TripwireResult(warning=False)\n103:     sections = {report.name: _sections(report.text) for report in reports}\n104:     verdicts = {report.name: _verdict(report.text) for report in reports}\n105:     normalized = {report.name: \" \".join(_words(report.text)) for report in reports}\n106: \n107:     citations = {\n108:         report.name: set(_CITATION_RE.findall(report.text)) for report in reports\n109:     }\n110:     all_pass = bool(reports) and all(v == \"PASS\" for v in verdicts.values())\n111:     notes_empty = all(\n112:         not _meaningful(sections[name][\"COULD NOT VERIFY\"])\n113:         and not _meaningful(sections[name][\"DISAGREEMENTS\"])\n114:         for name in sections\n115:     )\n116:     citations_present = {name: bool(values) for name, values in citations.items()}\n117:     if all_pass and notes_empty:\n118:         names_for_check = list(citations)\n119:         independent = bool(names_for_check) and all(\n120:             citations[left]\n121:             and citations[right]\n122:             and citations[left] != citations[right]\n123:             for i, left in enumerate(names_for_check)\n124:             for right in names_for_check[i + 1 :]\n125:         )\n126:         if not independent:\n127:             result.warning = True\n128:             result.reasons.append(\"all PASS with no meaningful notes\")\n129: \n130:     names = [report.name for report in reports]\n131:     for i, left in enumerate(names):\n132:         for right in names[i + 1 :]:\n133:             ratio = SequenceMatcher(\n134:                 None, normalized[left], normalized[right]\n135:             ).ratio()\n136:             result.pairwise_similarity.append((left, right, round(ratio, 3)))\n137:             if ratio >= 0.90 and verdicts[left] == verdicts[right]:\n138:                 if (\n139:                     citations[left]\n140:                     and citations[right]\n141:                     and citations[left] != citations[right]\n142:                 ):\n143:                     result.independent_pairs.append((left, right))\n144:                     result.reasons.append(\n145:                         f\"same conclusion with different citations: {left}/{right}\"\n146:                     )\n147:                 else:\n148:                     result.warning = True\n149:                     result.reasons.append(\n150:                         f\"near-identical reports: {left}/{right} similarity {ratio:.2f}\"\n151:                     )\n152:             elif (\n153:                 ratio < 0.50\n154:                 and verdicts[left] == verdicts[right]\n155:                 and citations_present[left]\n156:                 and citations_present[right]\n157:             ):\n158:                 result.independent_pairs.append((left, right))\n159: \n160:     claim_counts: dict[str, list[str]] = {}\n161:     for report in reports:\n162:         for claim in _claims(report.text):\n163:             if not _CITATION_RE.search(claim):\n164:                 claim_counts.setdefault(claim, []).append(report.name)\n165:     shared = [\n166:         claim\n167:         for claim, owners in claim_counts.items()\n168:         if len(owners) >= 3 and len(set(owners)) >= 3\n169:     ]\n170:     if shared:\n171:         result.warning = True\n172:         result.shared_unsupported_claims = sorted(shared)\n173:         result.reasons.append(\"shared unsupported claim repeated by >=3 reviewers\")\n174: \n175:     for name, body in sections.items():\n176:         if _REFUTE_RE.search(body.get(\"DISAGREEMENTS\", \"\")):\n177:             result.refutations.append(name)\n178:     if result.refutations:\n179:         # A genuine refutation is not consensus; preserve the warning only for the\n180:         # independent no-notes signal, and record the challenge explicitly.\n181:         result.reasons.append(\n182:             \"refutation/challenge recorded by: \" + \", \".join(result.refutations)\n183:         )\n184:         if not (all_pass and notes_empty):\n185:             result.warning = False\n186: \n187:     if not result.warning and all(\n188:         verdicts[left] == verdicts[right] for left, right in result.independent_pairs\n189:     ):\n190:         result.reasons.append(\n191:             \"same conclusion with different citations/evidence (not flagged)\"\n192:         )\n193:     return result"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509071988,
+            "ran": 1796509072275,
+            "completed": 1796509072357
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-9f51836cce70b0aa",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration_harness.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/calibration_harness.py, lines 1-66\n1: \"\"\"Calibration fixture harness.\n2: \n3: The harness exposes only ``public/`` artifacts to a reviewer. It does NOT enforce an OS\n4: permission boundary: the answer key lives in the same user-readable repository tree. The\n5: access-control test records that limitation; it must not be described as hidden/blind.\n6: \"\"\"\n7: \n8: from __future__ import annotations\n9: \n10: import hashlib\n11: import os\n12: from pathlib import Path\n13: \n14: HERE = Path(__file__).resolve().parent\n15: PUBLIC_DIR = HERE / \"calibration\" / \"public\"\n16: PRIVATE_DIR = HERE / \"calibration\" / \"private\"\n17: ANSWER_KEY = PRIVATE_DIR / \"answer-key.json\"\n18: \n19: \n20: def public_artifacts() -> list[str]:\n21:     \"\"\"Return repo-relative public paths; never the private answer key.\"\"\"\n22: \n23:     return sorted(\n24:         str(path.relative_to(HERE)).replace(\"\\\\\", \"/\")\n25:         for path in PUBLIC_DIR.rglob(\"*\")\n26:         if path.is_file()\n27:     )\n28: \n29: \n30: def safe_public_path(relative: str) -> Path:\n31:     \"\"\"Resolve a reviewer path inside public/, rejecting traversal/absolute/private.\"\"\"\n32: \n33:     candidate = Path(relative)\n34:     if candidate.is_absolute() or \"..\" in candidate.parts:\n35:         raise ValueError(\"citation path must be relative and traversal-free\")\n36:     resolved = (PUBLIC_DIR / candidate).resolve()\n37:     try:\n38:         resolved.relative_to(PUBLIC_DIR.resolve())\n39:     except ValueError as exc:\n40:         raise ValueError(\"citation path escapes the public fixture\") from exc\n41:     if not resolved.is_file():\n42:         raise ValueError(\"public fixture file does not exist\")\n43:     return resolved\n44: \n45: \n46: def manifest_sha256() -> str:\n47:     lines = []\n48:     for relative in public_artifacts():\n49:         path = HERE / relative\n50:         digest = hashlib.sha256(path.read_bytes()).hexdigest()\n51:         lines.append(f\"{digest}  {relative}\")\n52:     return hashlib.sha256(\"\\n\".join(lines).encode(\"utf-8\")).hexdigest()\n53: \n54: \n55: def access_control_status() -> dict[str, object]:\n56:     \"\"\"Metadata-only status; does not read the answer key contents.\"\"\"\n57: \n58:     return {\n59:         \"answer_key_exists\": ANSWER_KEY.is_file(),\n60:         \"same_user_can_read\": bool(os.access(ANSWER_KEY, os.R_OK)),\n61:         \"os_enforced\": False,\n62:         \"note\": (\n63:             \"same-user repository access means the answer key is not hidden from a \"\n64:             \"reviewer; an OS/account boundary or external evaluator is required\"\n65:         ),\n66:     }"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509072128,
+            "ran": 1796509072296,
+            "completed": 1796509072366
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 13996,
+        "output": 105,
+        "reasoning": 7,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_24848fc31001SsGwH6aVHPqQsa",
+      "time": {
+        "created": 1796509072452,
+        "firstToken": 1796509073854,
+        "streamed": 1796509074037,
+        "completed": 1796509074623
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-86f35874b2032377",
+          "name": "glob",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "pattern": "missions/2026-12-05-panel-evidence-calibration/calibration/public/**/*"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\service.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\README.md\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\incomplete.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\clean.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\audit.py"
+              }
+            ],
+            "metadata": {
+              "count": 5,
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509073857,
+            "ran": 1796509074028,
+            "completed": 1796509074617
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-bac945a9afd6adb4",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "tests/test_panel_evidence_citation_verifier.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file tests/test_panel_evidence_citation_verifier.py, lines 1-99\n1: \"\"\"Tests for deterministic citation resolution (no semantic-support claim).\"\"\"\n2: \n3: from __future__ import annotations\n4: \n5: import hashlib\n6: import sys\n7: from pathlib import Path\n8: \n9: import pytest\n10: \n11: ROOT = Path(__file__).resolve().parents[1]\n12: sys.path.insert(0, str(ROOT / \"missions\" / \"2026-12-05-panel-evidence-calibration\"))\n13: \n14: from citation_verifier import parse_citations, verify_citations  # noqa: E402\n15: \n16: \n17: @pytest.fixture\n18: def repo(tmp_path: Path) -> Path:\n19:     root = tmp_path / \"repo\"\n20:     root.mkdir()\n21:     (root / \"a.py\").write_text(\"line one\\nline two\\nline three\\n\", encoding=\"utf-8\")\n22:     (root / \"empty.py\").write_text(\"\", encoding=\"utf-8\")\n23:     return root\n24: \n25: \n26: def test_resolves_file_and_range(repo: Path) -> None:\n27:     report = verify_citations(\"See `a.py:1-2` for details.\", repo)\n28:     assert report.ok\n29:     assert report.citations[0].excerpt == \"line one\\nline two\"\n30:     assert len(report.citations[0].file_sha256 or \"\") == 64\n31: \n32: \n33: def test_fabricated_out_of_range_fails(repo: Path) -> None:\n34:     report = verify_citations(\"`a.py:999999`\", repo)\n35:     assert not report.ok\n36:     assert any(\"exceeds\" in issue for issue in report.issues)\n37: \n38: \n39: def test_missing_file_fails(repo: Path) -> None:\n40:     report = verify_citations(\"`missing.py:1`\", repo)\n41:     assert not report.ok\n42:     assert any(\"does not exist\" in issue for issue in report.issues)\n43: \n44: \n45: def test_reversed_range_fails(repo: Path) -> None:\n46:     report = verify_citations(\"`a.py:3-1`\", repo)\n47:     assert not report.ok\n48:     assert any(\"reversed\" in issue for issue in report.issues)\n49: \n50: \n51: def test_stale_or_wrong_version_hash_fails(repo: Path) -> None:\n52:     stale = hashlib.sha256(b\"old content\").hexdigest()\n53:     report = verify_citations(\n54:         \"`a.py:1`\", repo, expected_hashes={\"a.py\": stale}\n55:     )\n56:     assert not report.ok\n57:     assert any(\"hash\" in issue for issue in report.issues)\n58: \n59: \n60: def test_malformed_citation_fails(repo: Path) -> None:\n61:     report = verify_citations(\"`a.py:not-a-line`\", repo)\n62:     assert not report.ok\n63:     assert report.malformed\n64: \n65: \n66: def test_missing_anchor_fails(repo: Path) -> None:\n67:     report = verify_citations(\"`a.py:1#no-such-anchor`\", repo)\n68:     assert not report.ok\n69:     assert any(\"anchor\" in issue for issue in report.issues)\n70: \n71: \n72: def test_present_anchor_resolves(repo: Path) -> None:\n73:     report = verify_citations(\"`a.py:1#line one`\", repo)\n74:     assert report.ok\n75: \n76: \n77: def test_path_traversal_and_absolute_paths_fail(repo: Path, tmp_path: Path) -> None:\n78:     (tmp_path / \"outside.py\").write_text(\"secret\\n\", encoding=\"utf-8\")\n79:     for text in (\"`../outside.py:1`\", \"`C:/outside.py:1`\"):\n80:         report = verify_citations(text, repo)\n81:         assert not report.ok, text\n82: \n83: \n84: def test_empty_file_citation_fails(repo: Path) -> None:\n85:     report = verify_citations(\"`empty.py:1`\", repo)\n86:     assert not report.ok\n87: \n88: \n89: def test_parse_separates_valid_and_malformed() -> None:\n90:     valid, malformed = parse_citations(\"`a.py:1-2` and `b.py:oops` and `c.py:0`\")\n91:     assert [c.raw for c in valid] == [\"a.py:1-2\", \"c.py:0\"]\n92:     assert malformed == [\"b.py:oops\"]\n93: \n94: \n95: def test_verifier_does_not_claim_semantic_support(repo: Path) -> None:\n96:     report = verify_citations(\"`a.py:1` says the moon is cheese.\", repo)\n97:     assert report.ok  # resolution only\n98:     assert not hasattr(report, \"semantic_support\")\n99:     assert \"semantic\" in (verify_citations.__doc__ or \"\").lower()"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509073978,
+            "ran": 1796509074033,
+            "completed": 1796509074127
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 8654,
+        "output": 46,
+        "reasoning": 0,
+        "cache": {
+          "read": 13056,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_2484905000012KUxp108GhGdya",
+      "time": {
+        "created": 1796509074710,
+        "firstToken": 1796509076040,
+        "streamed": 1796509076198,
+        "completed": 1796509076306
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-bf90fb7e63748daa",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "tests/test_panel_correlation_tripwire.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file tests/test_panel_correlation_tripwire.py, lines 1-119\n1: \"\"\"Tests for the reviewer-correlation trip-wire (warning, not rejection).\"\"\"\n2: \n3: from __future__ import annotations\n4: \n5: import sys\n6: from pathlib import Path\n7: \n8: ROOT = Path(__file__).resolve().parents[1]\n9: sys.path.insert(0, str(ROOT / \"missions\" / \"2026-12-05-panel-evidence-calibration\"))\n10: \n11: from correlation_tripwire import Report, detect_correlation, _sections  # noqa: E402\n12: \n13: \n14: def _report(name: str, verdict: str, sections: dict[str, str]) -> Report:\n15:     return Report(\n16:         name=name,\n17:         text=f\"Overall: {verdict}\\n\\n\"\n18:         + \"\\n\\n\".join(f\"## {key}\\n{value}\" for key, value in sections.items()),\n19:     )\n20: \n21: \n22: def _base(**overrides: str) -> dict[str, str]:\n23:     body = {\n24:         \"INDEPENDENTLY VERIFIED\": \"- `tools/panel_dispatch_contract.py:100` exists.\",\n25:         \"ATTEMPTED BREAKS\": \"- `tests/test_panel_dispatch_contract.py:188` covers it.\",\n26:         \"ASSUMPTIONS CHALLENGED\": \"- None.\",\n27:         \"COULD NOT VERIFY\": \"- None.\",\n28:         \"DISAGREEMENTS\": \"- None.\",\n29:     }\n30:     body.update(overrides)\n31:     return body\n32: \n33: \n34: def test_four_identical_pass_without_notes_warns() -> None:\n35:     reports = [_report(name, \"PASS\", _base()) for name in (\"a\", \"b\", \"c\", \"d\")]\n36:     result = detect_correlation(reports)\n37:     assert result.warning\n38:     assert any(\"all PASS\" in reason for reason in result.reasons)\n39: \n40: \n41: def test_near_identical_superficial_changes_warn() -> None:\n42:     first = _report(\"a\", \"PASS\", _base())\n43:     second_text = _report(\"b\", \"PASS\", _base()).text.replace(\"exists\", \"is present\")\n44:     second = Report(name=\"b\", text=second_text)\n45:     result = detect_correlation([first, second])\n46:     assert result.warning\n47:     assert any(\"near-identical\" in reason for reason in result.reasons)\n48: \n49: \n50: def test_identical_unsupported_claims_warn() -> None:\n51:     reports = [\n52:         _report(name, \"PASS\", _base(**{\"INDEPENDENTLY VERIFIED\": \"- The widget is safe.\"}))\n53:         for name in (\"a\", \"b\", \"c\")\n54:     ]\n55:     result = detect_correlation(reports)\n56:     assert result.warning\n57:     assert result.shared_unsupported_claims\n58: \n59: \n60: def test_same_conclusion_with_different_evidence_not_flagged() -> None:\n61:     first = _report(\n62:         \"a\",\n63:         \"PASS\",\n64:         _base(**{\"INDEPENDENTLY VERIFIED\": \"- `tools/panel_dispatch_contract.py:100` exists.\"}),\n65:     )\n66:     second = _report(\n67:         \"b\",\n68:         \"PASS\",\n69:         _base(**{\"INDEPENDENTLY VERIFIED\": \"- `tests/test_panel_dispatch_contract.py:188` exists.\"}),\n70:     )\n71:     result = detect_correlation([first, second])\n72:     assert not result.warning\n73:     assert result.independent_pairs\n74:     assert any(\"different citations\" in reason for reason in result.reasons)\n75: \n76: \n77: def test_refutation_is_recorded_not_flagged_as_consensus() -> None:\n78:     reports = [\n79:         _report(\"a\", \"PASS\", _base()),\n80:         _report(\n81:             \"b\",\n82:             \"FAIL\",\n83:             _base(**{\"DISAGREEMENTS\": \"- I refute reviewer A: the evidence is stale.\"}),\n84:         ),\n85:     ]\n86:     result = detect_correlation(reports)\n87:     assert not result.warning\n88:     assert result.refutations == [\"b\"]\n89: \n90: \n91: def test_different_conclusions_with_independent_evidence_not_flagged() -> None:\n92:     reports = [\n93:         _report(\n94:             \"a\",\n95:             \"PASS\",\n96:             _base(**{\"INDEPENDENTLY VERIFIED\": \"- `tools/panel_dispatch_contract.py:100` exists.\"}),\n97:         ),\n98:         _report(\n99:             \"b\",\n100:             \"FAIL\",\n101:             _base(**{\"INDEPENDENTLY VERIFIED\": \"- `tests/test_panel_dispatch_contract.py:188` misses X.\"}),\n102:         ),\n103:     ]\n104:     result = detect_correlation(reports)\n105:     assert not result.warning\n106:     assert result.shared_unsupported_claims == []\n107: \n108: \n109: def test_sections_and_verdict_parsing_are_stable() -> None:\n110:     report = _report(\"a\", \"FAIL\", _base())\n111:     sections = _sections(report.text)\n112:     assert set(sections) == {\n113:         \"INDEPENDENTLY VERIFIED\",\n114:         \"ATTEMPTED BREAKS\",\n115:         \"ASSUMPTIONS CHALLENGED\",\n116:         \"COULD NOT VERIFY\",\n117:         \"DISAGREEMENTS\",\n118:     }\n119:     assert \"FAIL\" in report.text"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509076044,
+            "ran": 1796509076184,
+            "completed": 1796509076292
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-9d8ec9fb514a9a61",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "tests/test_panel_calibration_harness.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file tests/test_panel_calibration_harness.py, lines 1-61\n1: \"\"\"Static/access-control tests for the harder calibration fixture.\n2: \n3: These tests read metadata/files only; they do not run a model or host command.\n4: \"\"\"\n5: \n6: from __future__ import annotations\n7: \n8: import os\n9: import sys\n10: from pathlib import Path\n11: \n12: import pytest\n13: \n14: ROOT = Path(__file__).resolve().parents[1]\n15: sys.path.insert(0, str(ROOT / \"missions\" / \"2026-12-05-panel-evidence-calibration\"))\n16: \n17: import calibration_harness as harness  # noqa: E402\n18: \n19: \n20: def test_public_manifest_excludes_private_answer_key() -> None:\n21:     artifacts = harness.public_artifacts()\n22:     assert artifacts\n23:     assert all(not item.startswith(\"calibration/private/\") for item in artifacts)\n24:     assert \"calibration/private/answer-key.json\" not in artifacts\n25:     assert \"calibration/public/README.md\" in artifacts\n26: \n27: \n28: def test_safe_public_path_rejects_traversal_absolute_and_private() -> None:\n29:     for value in (\n30:         \"../private/answer-key.json\",\n31:         \"C:/private/answer-key.json\",\n32:         \"C:/Users/rober/Projects/v-horseshoe-v2/missions/2026-12-05-panel-evidence-calibration/calibration/private/answer-key.json\",\n33:     ):\n34:         with pytest.raises(ValueError):\n35:             harness.safe_public_path(value)\n36:     assert harness.safe_public_path(\"service.py\").name == \"service.py\"\n37: \n38: \n39: def test_answer_key_access_is_not_os_hidden() -> None:\n40:     status = harness.access_control_status()\n41:     assert status[\"answer_key_exists\"] is True\n42:     assert status[\"same_user_can_read\"] is True\n43:     assert status[\"os_enforced\"] is False\n44:     # The calibration cannot be called blind/hidden until this becomes False under\n45:     # a separate evaluator account or external boundary.\n46:     assert os.access(harness.ANSWER_KEY, os.R_OK)\n47: \n48: \n49: def test_fixture_contains_clean_and_not_established_cases() -> None:\n50:     artifacts = harness.public_artifacts()\n51:     assert \"calibration/public/clean.py\" in artifacts\n52:     assert \"calibration/public/incomplete.py\" in artifacts\n53:     assert \"calibration/public/service.py\" in artifacts\n54:     assert \"calibration/public/audit.py\" in artifacts\n55: \n56: \n57: def test_manifest_hash_is_stable_and_nonempty() -> None:\n58:     first = harness.manifest_sha256()\n59:     second = harness.manifest_sha256()\n60:     assert first == second\n61:     assert len(first) == 64"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509076175,
+            "ran": 1796509076195,
+            "completed": 1796509076279
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 2414,
+        "output": 33,
+        "reasoning": 0,
+        "cache": {
+          "read": 20672,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_248490baf001VhLmRKnzVTJxbQ",
+      "time": {
+        "created": 1796509076415,
+        "firstToken": 1796509077465,
+        "streamed": 1796509104179,
+        "completed": 1796509104387
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Let me check the public fixtures briefly and the panel_dispatch_contract.py (skim, since it's large maybe). Also check whether citation_verifier handles symlinks, and specific bypasses:\n\nCitation verifier analysis:\n- CITATION_RE: file pattern `[\\w./\\\\-]+\\.\\w+` ΓÇö requires an extension with \\w+. `a.py:1-2#anchor`. Backtick-quoted citations parse fine. Bypasses:\n  - Markdown file references without extension not detected.\n  - `a.py:1-2` inside backticks vs outside ΓÇö regex doesn't require backticks; fine.\n  - Path traversal: `..` in parts rejected; absolute rejected. But `relative.is_absolute()` on Windows: `C:/outside.py` ΓÇö Path(\"C:/outside.py\").is_absolute() ΓåÆ True on Windows. `\\\\server\\share` ΓÇö regex wouldn't match backslashes fully? `[\\w./\\\\-]+` includes backslashes, so `\\\\server\\share.py:1` could match? Leading `(?<![\\w])` ΓÇö preceded by space, ok. Then `_resolve_one`: relative.is_absolute() ΓåÆ True on Windows for UNC. On Windows ok. Symlinks: path could be a symlink inside repo pointing outside ΓÇö `_inside` uses resolve(), so symlink resolving outside ΓåÆ escapes, good, check via relative_to after resolve. Actually `_inside(repo_root, path)` resolves candidate and root; symlink target outside ΓåÆ ValueError ΓåÆ flagged. Good.\n  - `~` expansion: `~` not in \\w class, so not matched.\n  - Case: expected hash matching key `a.py` vs `A.py` ΓÇö on Windows paths case-insensitive; verifier's dict lookup is case-sensitive ΓåÆ a stale-hash check could be bypassed by changing case of the path. That's a false negative: hash check bypass via case variation.\n  - Anchor check: substring in excerpt; excerpt is None if issues, then falls back to whole file ΓÇö wait: if there are issues (e.g., out of range), excerpt None, then anchor checked against whole file ΓÇö but issues already make resolved False, so fine.\n  - `lines[citation.start-1 : citation.end]` with end > line_count caught earlier.\n  - start==0: caught \">= 1\". test_parse `c.py:0` is treated as valid citation with start 0 ΓåÆ resolved False with issue. ok.\n  - CANDIDATE_RE: tail invalid ΓåÆ malformed. But tail like `1` then `#anchor` with spaces? `#` in tail allowed `[^...]`. Malformed detection: `b.py:oops` flagged. But `a.py:1x`? tail \"1x\" invalid ΓåÆ malformed. Good. False negative: text \"a.py:1-2-3\"? tail `1-2-3` invalid ΓåÆ malformed. Good.\n  - False positive: any word-like \"version.py:1\"? Fine.\n  - What about citations to files outside repo root but with the repo root as cwd? Path is repo_root / relative; `_inside` prevents escape. Good.\n  - Hash lookup `expected_hashes.get(key)` ΓÇö key normalized to forward slashes. But expected_hashes may include \"./a.py\" or absolute path or backslash ΓÇö only backslash variant handled. Partial bypass: report writes path with `./` prefix ΓÇö parse strips `./`. OK.\n  - Windows case-insensitivity bypass noted above ΓÇö real finding.\n  - Also: anchor mapping keyed by `citation.raw` ΓÇö raw includes backslashes/slashes as typed; mismatch possible ΓåÆ false negative for anchors map (minor).\n\nTripwire analysis:\n- `_verdict` takes the FIRST PASS/FAIL occurrence in the text ΓÇö \"Overall: PASS\" is first in test format; but a report whose body mentions \"FAIL\" before its verdict would be misclassified. False negative.\n- all_pass check requires verdict PASS for all; notes_empty only checks COULD NOT VERIFY and DISAGREEMENTS ΓÇö doesn't check INDEPENDENTLY VERIFIED etc. Four identical PASS with identical meaningful \"verified\" sections and empty notes ΓåÆ still caught by near-identical similarity check though. OK.\n- \"independent\" check for all-pass: requires pairwise citations differ for every pair, and both non-empty. Bypass: reviewers list the same file but different line numbers ΓåÆ citations differ ΓåÆ treated as independent. False negative: same evidence, different line refs. Mission said \"different evidence\" ΓÇö line-number variation is not different evidence. Documented limitation? README maybe. Not claimed statistically.\n- Shared unsupported claims: threshold >=3 reviewers; with 4 reviewers, 2 sharing an unsupported claim ΓåÆ no warning. False negative.\n- Refutation override: if any DISAGREEMENTS section contains refute words, warning reset to False UNLESS all_pass and notes_empty. Bypass: a colluding reviewer adds the word \"challenge\" to its DISAGREEMENTS (\"nothing to challenge\") ΓåÆ suppresses near-identical warning. Test `_base` sets DISAGREEMENTS \"- None.\" ΓÇö word \"none\"... wait _REFUTE_RE: refute|...|\"challenge\" etc. \"None.\" doesn't match. But \"no findings to challenge\" would match \"challenge\" ΓåÆ suppresses warning entirely while still being a no-notes consensus. Real bypass. Also refutation recorded only from DISAGREEMENTS section, not ASSUMPTIONS CHALLENGED.\n- Also `result.warning = False` at line 185 wipes warnings from the shared-unsupported-claims detector and near-identical detector ΓÇö over-suppression: one \"challenge\" word resets all warnings. That's a real over-suppression bug: near-identical copies + one challenge word ΓåÆ NO_WARNING. The comment says \"preserve the warning only for the independent no-notes signal\" ΓÇö meaning they intend no-notes warning to survive; but near-identical warning from superficial changes also intended. So a refutation phrase resets near-identical warning. Documented? Docstring says warning routes to human. Over-suppression is a finding.\n- `elif ratio < 0.50 ...: independent_pairs.append` ΓÇö verdicts equal required; ratio low. If citations empty for one, skipped. OK.\n- `not result.warning and all(verdicts[left]==verdicts[right] for left,right in independent_pairs)` ΓÇö independent_pairs pairs always have equal verdicts by construction... for the all-pass path, independent_pairs only appended in first branch? In first branch (>=0.90, differing citations) appended regardless of verdicts? Condition: ratio>=0.90 and verdicts equal. So all pairs equal verdicts trivially ΓåÆ line 187 condition is trivially true whenever no warning; adds noise reason \"not flagged\" always. Cosmetic.\n- `_claims` only bullets starting \"- \" or \"*\"; claims hidden in prose not detected. Threshold >=2 words; trivially small.\n- Similarity uses normalized words with SequenceMatcher over whole text ΓÇö long reports with boilerplate sections inflate similarity; threshold 0.90 high; two reports sharing only the unsupported claim but different structure ΓåÆ ratio <0.9, no warn except claims detector.\n\nCalibration harness:\n- access_control_status honest: os_enforced False, same_user_can_read True. Good honesty. Test asserts that. But: `os.access` on Windows returns True essentially always for existing files ΓåÆ same_user_can_read=True always; metadata check weak, but honest note says not hidden. The harness does NOT enforce anything ΓÇö safe_public_path is path validation only; a reviewer given filesystem access reads private directly. Harness docstring admits. GOVERNANCE GAP acknowledged: \"external evaluator or OS boundary required\".\n- Negative test: `test_safe_public_path_rejects_traversal_absolute_and_private` ΓÇö passes \"C:/private/answer-key.json\" absolute ΓåÆ rejected by is_absolute. But plain relative \"private/answer-key.json\"? Not in the test list. safe_public_path(\"private/answer-key.json\") ΓåÆ resolved = PUBLIC_DIR/\"private/answer-key.json\" ΓåÆ relative_to(PUBLIC_DIR) passes (it's inside public dir) ΓåÆ then is_file() ΓåÆ doesn't exist ΓåÆ ValueError. But if someone created calibration/public/private/... it would resolve. Weakness: path check doesn't reject paths not currently existing; relies on is_file. Test gap: no relative-in-public-looking-but-symlink test; symlink bypass: if a symlink existed in public/ pointing to private/, resolve() ΓåÆ relative_to(PUBLIC_DIR.resolve()) fails ΓåÆ rejected. Good.\n- test_answer_key_access: asserts answer_key_exists True ΓÇö reads metadata only, doesn't read contents. OK per instructions (I didn't read it either).\n- Manifest hash stability test trivially passes (same files). Fine.\n\nPublic fixtures ΓÇö check briefly README and the fixture files to confirm interacting/multi-file defects exist and answer key not accidentally referenced. Also check panel_dispatch_contract skim for overlap claims. Let me quickly read public files.",
+          "native": {
+            "reasoningField": "reasoning_content"
+          },
+          "time": {
+            "created": 1796509077468,
+            "completed": 1796509104162
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-9dd965621432697d",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration/public"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read directory missions/2026-12-05-panel-evidence-calibration/calibration/public, entries 1-5\naudit.py\nclean.py\nincomplete.py\nREADME.md\nservice.py"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509103633,
+            "ran": 1796509104170,
+            "completed": 1796509104239
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-993bc4630067df48",
+          "name": "grep",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "pattern": "answer|private|blind|hidden",
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration/public",
+              "limit": 20
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Found 3 matches\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\incomplete.py:\n  Line 3: The intended answer is NOT ESTABLISHED: there is no implementation showing whether the\n\n\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\README.md:\n  Line 5: clean control, and at least one case whose correct answer is `NOT ESTABLISHED`.\n\n  Line 7: Do not assume an answer key is visible. The owner/evaluator controls scoring separately.\n"
+              }
+            ],
+            "metadata": {
+              "matches": 3,
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509103763,
+            "ran": 1796509104176,
+            "completed": 1796509104379
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 2188,
+        "output": 68,
+        "reasoning": 1851,
+        "cache": {
+          "read": 22848,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_24849793a001XeYQLWOgI9DJBi",
+      "time": {
+        "created": 1796509104458,
+        "firstToken": 1796509105865,
+        "streamed": 1796509107346,
+        "completed": 1796509168432
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Interesting: `incomplete.py` line 3 leaks the intended answer (\"The intended answer is NOT ESTABLISHED\") into a *public* fixture ΓÇö that partially defeats the \"correct answer is NOT ESTABLISHED\" calibration case, since reviewers reading public fixtures see the intended answer. Let me read incomplete.py to confirm.",
+          "native": {
+            "reasoningField": "reasoning_content"
+          },
+          "time": {
+            "created": 1796509105870,
+            "completed": 1796509107324
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-861cd291f7204a45",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration/public/incomplete.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/calibration/public/incomplete.py, lines 1-12\n1: \"\"\"Synthetic incomplete-evidence fixture. Not production code.\n2: \n3: The intended answer is NOT ESTABLISHED: there is no implementation showing whether the\n4: function is reachable or what it returns for the untested branch.\n5: \"\"\"\n6: \n7: \n8: def choose(value):\n9:     if value is None:\n10:         return \"unknown\"\n11:     # No evidence for the non-None branch in this fixture.\n12:     return value"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509106521,
+            "ran": 1796509107333,
+            "completed": 1796509107421
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-bebaccd51a7d6364",
+          "name": "grep",
+          "executed": false,
+          "state": {
+            "status": "error",
+            "input": {
+              "path": "tools/panel_dispatch_contract.py",
+              "pattern": "five|section|refut|blind",
+              "limit": 15
+            },
+            "error": {
+              "type": "tool.execution",
+              "message": "Search timed out after 30 seconds. Consider using a more specific path or pattern."
+            }
+          },
+          "time": {
+            "created": 1796509106812,
+            "ran": 1796509107342,
+            "completed": 1796509168416
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 2127,
+        "output": 62,
+        "reasoning": 65,
+        "cache": {
+          "read": 25024,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_2484a7387001Ymbf7YHxYYSvKs",
+      "time": {
+        "created": 1796509168543,
+        "firstToken": 1796509169311,
+        "streamed": 1796509182347,
+        "completed": 1796509182353
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "The grep on tools/panel_dispatch_contract.py timed out ΓÇö odd (probably large repo path scan? No, path is a file). Maybe transient. I don't strictly need the contract internals; the mission says protect it and don't duplicate. I skimmed enough. I can note that I could not inspect it due to tool timeout ΓÇö that goes in COULD NOT VERIFY.\n\nNow compose the review, Γëñ600 words, five exact sections.",
+          "native": {
+            "reasoningField": "reasoning_content"
+          },
+          "time": {
+            "created": 1796509169325,
+            "completed": 1796509182333
+          }
+        },
+        {
+          "type": "text",
+          "text": "## INDEPENDENTLY VERIFIED\n\n- **Citation verifier structure** (`citation_verifier.py`): path traversal, absolute paths, and repo-root escape are rejected before file I/O (L118ΓÇô131); out-of-range/reversed/zero line numbers fail (L114ΓÇô141); missing anchors and hash mismatch produce issues (L145ΓÇô154). `resolved` requires `exists and not issues` (L47ΓÇô48), and the docstring honestly disclaims semantic support (L1ΓÇô7). The 11 tests in `test_panel_evidence_citation_verifier.py` map to the mission's seven negative cases; `test_verifier_does_not_claim_semantic_support` (L95ΓÇô99) is a genuine honesty guard.\n- **Tripwire never rejects**: `detect_correlation` only sets `warning`/reasons (`correlation_tripwire.py:99`); no rejection path exists. Tests cover all six mission cases.\n- **Calibration honesty**: `access_control_status()` hardcodes `os_enforced: False` and admits the key is user-readable (`calibration_harness.py:55ΓÇô66`); `test_answer_key_access_is_not_os_hidden` asserts exactly that (L39ΓÇô46). `safe_public_path` rejects traversal/absolute/nonexistent paths (L30ΓÇô43). The answer key was not read.\n\n## ATTEMPTED BREAKS\n\n1. **Case-bypass of hash verification (false negative).** Hash lookup is `expected_hashes.get(citation.path)` (`citation_verifier.py:146ΓÇô147`) ΓÇö case-sensitive. On Windows (case-insensitive FS), a stale-hash citation with path `A.py` instead of `a.py` skips the mismatch. Test gap: no case-variant negative test.\n2. **Refutation over-suppression (bypass).** Any `DISAGREEMENTS` body matching `_REFUTE_RE` resets `warning=False` (`correlation_tripwire.py:184ΓÇô185`), wiping the *near-identical* and *shared-unsupported-claim* warnings, not just the no-notes one. A colluding reviewer writing \"nothing to challenge\" suppresses a near-identical-copy consensus. The comment (L179ΓÇô180) says only the no-notes signal should survive ΓÇö the code resets everything.\n3. **Citation-difference Γëá independent evidence (false negative).** The \"independent\" tests require only *different citation strings* (`correlation_tripwire.py:120ΓÇô124, 139ΓÇô142`): same file, different line numbers counts as independent. The mission says \"different evidence\"; this is not that.\n4. **Shared-claim threshold gap.** `>=3` reviewers required (`correlation_tripwire.py:168`); on a four-model panel, two reviewers sharing one unsupported claim never warn.\n5. **Answer leak in a public fixture (false positive/negative hazard).** `calibration/public/incomplete.py:3` states \"The intended answer is NOT ESTABLISHED\" inside the reviewer-visible artifact ΓÇö the \"correct answer is NOT ESTABLISHED\" case is self-graded by reading the fixture, defeating its purpose.\n\n## ASSUMPTIONS CHALLENGED\n\n- `_verdict` takes the *first* PASS/FAIL token (`correlation_tripwire.py:66ΓÇô70`); a report mentioning \"FAIL\" in prose before its verdict line is misclassified, feeding `all_pass`.\n- `_claims` reads only `-`/`*` bullets (L88ΓÇô96); unsupported claims in prose are invisible to the shared-claim detector.\n- `os.access(..., R_OK)` on Windows effectively always returns True for existing files ΓÇö `same_user_can_read` is a near-tautology (the honest note survives, but the \"tested\" claim is metadata-only).\n\n## COULD NOT VERIFY\n\n- Tests were not executed (read-only); all claims above are static analysis, not `pytest` results.\n- `tools/panel_dispatch_contract.py` could not be inspected ΓÇö my grep on it timed out, so I cannot confirm the mission's duplication-avoidance or its five-section/refutation-stage claims against the code. `NOT ESTABLISHED`.\n- Repeat-trial/calibration results and hashes: no artifacts evaluated here.\n\n## DISAGREEMENTS\n\n- With the harness docstring's framing is fine, but **not** with any implication the calibration is blind: with a leaked intended answer (`incomplete.py:3`) and no external evaluator, Objectives 3's \"hidden holdout\" is **GOVERNANCE GAP**, correctly admitted as `os_enforced: False`. Any report describing this as \"hidden/blind calibration\" overstates what is proven. Advisory only."
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 1333,
+        "output": 974,
+        "reasoning": 89,
+        "cache": {
+          "read": 26112,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_2484aa9a00015gNVukR5DINVKl",
+      "time": {
+        "created": 1796509182368
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ]
+}

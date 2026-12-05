@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "content_hash": "4c60b8222ca0686011f430c4b35286508c2bd5cf59328b39badea3ecc2b60e58",
+  "roles": {
+    "orchestrator": [
+      "tool.search_missions",
+      "tool.search_text",
+      "tool.read_file",
+      "tool.list_directory",
+      "tool.git_status"
+    ],
+    "researcher": [
+      "tool.search_text",
+      "tool.read_docs",
+      "tool.read_file",
+      "tool.list_directory"
+    ],
+    "architect": [
+      "tool.read_docs",
+      "tool.inspect_ast",
+      "tool.search_symbols",
+      "tool.read_manifest"
+    ],
+    "implementer": [
+      "tool.read_file",
+      "tool.search_text",
+      "tool.git_diff",
+      "tool.ruff_check",
+      "tool.lint_check"
+    ],
+    "tester": [
+      "tool.coverage_report",
+      "tool.read_file",
+      "tool.search_text",
+      "tool.type_check"
+    ],
+    "repairer": [
+      "tool.read_file",
+      "tool.git_diff",
+      "tool.search_text",
+      "tool.read_manifest"
+    ],
+    "reviewer": [
+      "tool.git_diff",
+      "tool.read_file",
+      "tool.search_text",
+      "tool.review_findings"
+    ],
+    "security-reviewer": [
+      "tool.security_scan",
+      "tool.inspect_profile",
+      "tool.read_manifest",
+      "tool.git_diff"
+    ],
+    "evidence-recorder": [
+      "tool.evidence_lookup",
+      "tool.hash_file",
+      "tool.read_file",
+      "tool.mission_status"
+    ]
+  }
+}

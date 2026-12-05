@@ -1,0 +1,12 @@
+=== local models ===
+
+id           owned_by
+--           --------
+robs4b       llamacpp
+qwen3.5-0.8b llamacpp
+
+=== exact Go routes ===
+opencode-go/glm-5.3-flash
+opencode-go/mimo-v2.6-flash
+opencode-go/minimax-m3.1-flash
+opencode-go/qwen3.8-flash

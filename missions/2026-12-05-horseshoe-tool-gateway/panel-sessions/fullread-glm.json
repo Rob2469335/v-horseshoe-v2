@@ -1,0 +1,936 @@
+{
+  "info": {
+    "id": "ses_db8495c3effeA9sXe4tqcqqFL6",
+    "parentID": "ses_db84f7ea6ffeus1r7p5MnXQcNO",
+    "projectID": "669aab0947fb9c6289963d1493b2dcb02beba24a",
+    "agent": "architect",
+    "model": {
+      "id": "glm-5.3-flash",
+      "providerID": "opencode-go",
+      "variant": "default"
+    },
+    "cost": 0,
+    "tokens": {
+      "input": 58313,
+      "output": 1189,
+      "reasoning": 918,
+      "cache": {
+        "read": 344896,
+        "write": 0
+      }
+    },
+    "outcome": "succeeded",
+    "time": {
+      "created": 1796499481784,
+      "updated": 1796499521564,
+      "busy": 1796499481839,
+      "idle": 1796499521571
+    },
+    "title": "Full-read panel GLM",
+    "location": {
+      "directory": "C:\\Users\\rober\\Projects\\v-horseshoe-v2"
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_247b6a4bc001SL3qay0yNl6sd3",
+      "time": {
+        "created": 1796499481857
+      },
+      "text": "You are a subagent spawned by another session.\nIndependent full-read panel opinion. Model route: opencode-go/glm-5.3-flash. Read-only; do not edit or execute commands. Do not read .env, token files, or secrets.\n\nRepo: C:\\Users\\rober\\Projects\\v-horseshoe-v2\nRead the actual files, not summaries:\n- missions/2026-12-05-horseshoe-tool-gateway/MISSION.md, ADDENDUM-01.md, EVIDENCE.md, IMPLEMENTATION.md\n- tools/tool_desk_gateway/*.py and profiles.json\n- tests/test_tool_desk_gateway.py\n\nAssess the current post-repair gateway: fail-closed identity/classification/staleness/audit, exact operation-id allowlist (prior finding S1/R1), audit persisted and re-verified from disk before execution (R2), non-vacuous denial assertions (R3), profile-scoped discovery, mutation/egress denial. Reply concisely (max 250 words): PASS or FAIL; blocking findings with file:line; non-blocking notes; files you could not read. Opinions only; do not claim tests were run.",
+      "type": "user"
+    },
+    {
+      "id": "msg_247b6a51500112a62Jp0HmenV3",
+      "time": {
+        "created": 1796499481890,
+        "firstToken": 1796499484489,
+        "streamed": 1796499485144,
+        "completed": 1796499485234
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Let me read the mission files and the gateway code.",
+          "native": {
+            "reasoningField": "reasoning_content"
+          },
+          "time": {
+            "created": 1796499484490,
+            "completed": 1796499485137
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-96717668b025a401",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-horseshoe-tool-gateway\\MISSION.md"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-horseshoe-tool-gateway\\MISSION.md, lines 1-116\n1: # Horseshoe Tool Gateway ΓÇö Standalone Mission\n2: \n3: **Status:** Owner-authorized STANDALONE mission. This is **not** a recovery or\n4: reconstruction of the missing historical document.\n5: **Date:** 2026-12-05\n6: **Controlling documents:** this file and\n7: `missions/2026-12-05-horseshoe-tool-gateway/ADDENDUM-01.md`\n8: (byte-for-byte SHA-256 `2E5B65C8984FD319FC9B7356C2196AE8BF328CF428E72BFA14B8F6943397E5A5`).\n9: Where Addendum 01 is more restrictive, it controls.\n10: **Authorization:** explicit owner instruction, 2026-12-05.\n11: \n12: ## 1. Objective\n13: \n14: Build and verify a fail-closed, **read-only** tool-desk gateway for Horseshoe's tool\n15: surface. It must expose exactly three tools:\n16: \n17: - `search_capabilities`\n18: - `describe_capability`\n19: - `call_readonly_capability`\n20: \n21: The gateway is a facade over the existing scoped execution route. It must not create a\n22: parallel authorization system that bypasses existing governance.\n23: \n24: ## 2. Required workstreams\n25: \n26: 1. **Surface reconciliation.** Reproduce startup and settled `GET /tools` and\n27:    `GET /capabilities` counts, timestamps, and MCP server registration. Investigate the\n28:    early 22-built-in-tools warning with actual evidence.\n29: 2. **`GET /v1/models` 401.** Identify the caller and determine whether the unauthenticated\n30:    401 is harmless or a defect; record the reasoning and evidence.\n31: 3. **GitHub `readOnly=false`.** Locate it. Never modify `.opencode/**`. If protected\n32:    configuration must change, prepare an exact reviewable patch for Rob and do not apply it.\n33: 4. **Three tools.** Implement `search_capabilities`, `describe_capability`, and\n34:    `call_readonly_capability`.\n35: 5. **Trusted identity.** Derive identity exclusively from a trusted authenticated execution\n36:    context. Never accept model-supplied identity. If no trustworthy identity source exists,\n37:    report `GOVERNANCE GAP ΓÇö TRUSTED AGENT IDENTITY NOT ESTABLISHED`.\n38: 6. **Fail closed.** Unknown capability, missing classification, stale registration,\n39:    missing/untrusted identity, and audit persistence/verification failure must deny.\n40: 7. **Absolute denial.** Mutating, external-write, and agent-launching capabilities are never\n41:    callable through this gateway.\n42: 8. **Audit before execute.** Durably persist and independently verify an audit record\n43:    containing authenticated identity, capability ID, classification, decision, timestamp,\n44:    and unique execution correlation ID **before** invoking the capability. No execution if\n45:    the record cannot be durably written and verified. A model-provided identity is never\n46:    proof of identity.\n47: 9. **Role profiles.** Build role-specific profiles of 3ΓÇô10 appropriate read-only tools per\n48:    agent role; do not expose the entire tool surface.\n49: 10. **Security tests.** Positive and negative tests, including forged identity, missing\n50:     identity, missing classification, stale registration, denied mutation, denied external\n51:     writes, denied agent launches, and audit failure. Show red-before-green where practical.\n52: 11. **Backend isolation.** Label it `NOT ESTABLISHED` until token isolation and backend\n53:     access restrictions are actually implemented and independently verified.\n54: 12. **Token-remediation plan only.** Do not read, print, copy, move, or modify the token\n55:     file.\n56: 13. **Independent review.** Obtain reviewer and security-reviewer verdicts before commit.\n57: 14. **Evidence and commit.** Produce evidence-first reporting and a new local branch with a\n58:     local commit only after review, if safe to commit.\n59: \n60: ## 3. Authority\n61: \n62: Authorized: repository research/inspection excluding secrets/credentials/token contents/\n63: protected data; implementation in `missions/`, `tests/`, `tools/`, and permitted application\n64: code; gateway architecture/implementation; role profiles; test creation/execution;\n65: researcher/reviewer participation; local branch creation and local commits after independent\n66: review.\n67: \n68: Not authorized: `.opencode/**` writes; any other protected-configuration change without\n69: Rob's specific approval; secret/token access; `apply.py --apply`; rebaseline; push, reset,\n70: rebase, stash, clean; evidence deletion; F2/S8/Experiment J changes; free-route non-public\n71: material; claiming backend isolation without proof; bypassing missing identity,\n72: authorization, classification, or audit controls; manufacturing trusted identity.\n73: \n74: ## 4. Agent and model rules\n75: \n76: - Local Qwen first for eligible engineering attempts.\n77: - DeepSeek as primary orchestrator and implementer.\n78: - Four-model Go Opinion Panel: GLM 5.3 Flash, MiniMax M3.1 Flash, MiMo V2.6 Flash,\n79:   Qwen 3.8 Flash. Opinions only; no implementation, repository-write, authorization, or\n80:   commit authority.\n81: - Free researchers: public material only.\n82: - Check exact-route availability before every dispatch; record requested/actual model\n83:   identities, session IDs, results, failures, and costs where available; no silent\n84:   substitutions.\n85: \n86: ## 5. Hard stops\n87: \n88: Never write `.opencode/**`. Never read/print/copy/move/modify the exposed token file or\n89: secrets. No `apply.py --apply`, rebaseline, push, reset, rebase, stash, clean, or evidence\n90: deletion. Never touch F2, S8, or Experiment J. Never claim backend isolation without\n91: independent proof. Never manufacture trusted identity or bypass missing governance controls.\n92: \n93: ## 6. Acceptance criteria\n94: \n95: - Three read-only tools exist and are tested.\n96: - Trusted identity is the only accepted identity source; model-supplied/forged identity is\n97:   denied.\n98: - Read-only-only policy: mutating, external-write, and agent-launching capabilities are\n99:   absolutely denied.\n100: - Audit record is durably persisted and independently verified before execution; audit\n101:   failure denies and no underlying invocation occurs.\n102: - Role profiles contain 3ΓÇô10 read-only tools each.\n103: - Required positive/negative tests pass; red-before-green evidence where practical.\n104: - `GET /tools`, `GET /capabilities`, `/v1/models` 401, GitHub `readOnly=false`, and the\n105:   22-built-in-tools warning are investigated and reported with actual evidence or\n106:   `NOT ESTABLISHED`.\n107: - Independent reviewer and security-reviewer verdicts are recorded.\n108: - A new local branch and local commit are created only after independent review; no push.\n109: - Final report uses only `PROVEN`, `SUPPORTED`, `NOT ESTABLISHED`, `GOVERNANCE GAP`,\n110:   `REQUIRES OWNER ACTION`.\n111: \n112: ## 7. Addendum 01 incorporation\n113: \n114: This mission incorporates all of Addendum 01: restricted read authority; exact four-model\n115: panel; durable audit-before-execute; required negative tests; evidence/reporting; original\n116: hard stops; read-only gateway only. Addendum 01's more restrictive wording controls."
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499484637,
+            "ran": 1796499485140,
+            "completed": 1796499485166
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-a0fc99babce582a5",
+          "name": "glob",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "pattern": "tools/tool_desk_gateway/*"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\__init__.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\registry.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\profiles.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\profiles.json\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\models.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\identity.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\gateway.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\facade.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\audit.py"
+              }
+            ],
+            "metadata": {
+              "count": 9,
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499485132,
+            "ran": 1796499485143,
+            "completed": 1796499485232
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 13569,
+        "output": 58,
+        "reasoning": 11,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6b2510015jlwXyvkaaTVBv",
+      "time": {
+        "created": 1796499485270,
+        "firstToken": 1796499486352,
+        "streamed": 1796499486887,
+        "completed": 1796499486902
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-96191827124acaac",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-horseshoe-tool-gateway\\ADDENDUM-01.md"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-horseshoe-tool-gateway\\ADDENDUM-01.md, lines 1-150\n1: # ADDENDUM 01 ΓÇö Tool Gateway Mission Safeguards\n2: \n3: **Mission:** Horseshoe Tool Gateway  \n4: **Original mission:** `missions/2026-12-05-horseshoe-tool-gateway/MISSION.md`  \n5: **Addendum path:** `missions/2026-12-05-horseshoe-tool-gateway/ADDENDUM-01.md`  \n6: **Status:** Owner-supplied clarification\n7: \n8: This addendum supplements the original mission. All original requirements remain in force. Where wording conflicts, this addendum provides the more restrictive clarification.\n9: \n10: ## 1. Clarification of read authority\n11: \n12: The original mission's phrase \"read anything\" must not be interpreted as unrestricted access to secrets or protected data.\n13: \n14: The authorized scope is:\n15: \n16: - Read repository files and operational evidence necessary for this mission.\n17: - Exclude secret contents, credentials, token files, and explicitly protected data.\n18: - Never open, read, print, copy, transmit, or measure the contents of the exposed token file.\n19: - Run tests and conduct permitted research.\n20: - Write in `missions/`, `tests/`, `tools/`, and otherwise permitted code.\n21: - Build the read-only gateway, tests, and role profiles.\n22: - Create a new local branch and local commits subject to independent review.\n23: \n24: This authority does not extend to:\n25: \n26: - `.opencode/**`.\n27: - Other protected configuration.\n28: - Secret or credential contents.\n29: - Token-file modification or remediation.\n30: - Any action prohibited by the original mission.\n31: \n32: Any other protected-configuration change requires Rob's specific approval before implementation.\n33: \n34: ## 2. Exact four-model Go Opinion Panel\n35: \n36: The four-model Go Opinion Panel must use these exact configured panelists:\n37: \n38: 1. GLM 5.3 Flash.\n39: 2. MiniMax M3.1 Flash.\n40: 3. MiMo V2.6 Flash.\n41: 4. Qwen 3.8 Flash.\n42: \n43: Requirements:\n44: \n45: - Verify exact-route availability before every dispatch.\n46: - Record the requested route and actual model identity.\n47: - Record session IDs, dispatch outcomes, and relevant evidence.\n48: - Do not silently substitute another model.\n49: - Panel participation is for independent opinions and review only.\n50: - Panelists receive no implementation, repository-write, authorization, or commit authority through panel participation.\n51: - Free researchers remain restricted to public-material research.\n52: \n53: If a panel route is unavailable, report it accurately. Do not represent a substitute as the requested panelist.\n54: \n55: ## 3. Durable audit-before-execute requirement\n56: \n57: The tool gateway's audit-before-execute control must be deterministic and testable.\n58: \n59: Before a capability is executed, the gateway must persist an audit record containing:\n60: \n61: - Authenticated agent identity.\n62: - Capability identifier.\n63: - Capability classification.\n64: - Authorization decision.\n65: - Timestamp.\n66: - Unique execution correlation ID.\n67: \n68: The audit record must be durably persisted before the underlying capability is invoked.\n69: \n70: The gateway must:\n71: \n72: 1. Establish the authenticated execution identity from a trustworthy execution context.\n73: 2. Resolve and validate the requested capability.\n74: 3. Apply the deterministic capability policy.\n75: 4. Persist the audit record.\n76: 5. Independently establish that the audit record was successfully persisted.\n77: 6. Only then invoke the permitted read-only capability.\n78: \n79: If audit persistence fails, is unavailable, or cannot be independently verified, execution must be denied.\n80: \n81: A model-provided identity must never be accepted as proof of identity.\n82: \n83: The gateway must not execute a capability first and write its audit record afterward.\n84: \n85: ## 4. Required negative tests\n86: \n87: Add explicit tests proving:\n88: \n89: - Missing authenticated identity is denied.\n90: - Forged or model-supplied identity is denied.\n91: - Valid authenticated identity is accepted only from the established trusted source.\n92: - Missing capability classification is denied.\n93: - Stale capability registration is denied.\n94: - Audit persistence failure denies execution.\n95: - Audit verification failure denies execution.\n96: - No underlying capability invocation occurs after any denial.\n97: - No mutating, external-write, or agent-launching capability is executed through the read-only gateway.\n98: \n99: Where possible, demonstrate red-before-green behavior while preserving original test evidence.\n100: \n101: If OpenCode does not expose a trustworthy identity source, classify the result as:\n102: \n103: **GOVERNANCE GAP ΓÇö TRUSTED AGENT IDENTITY NOT ESTABLISHED**\n104: \n105: Do not work around this limitation by accepting model-supplied identity, environment values that the model can control, or caller-provided labels.\n106: \n107: ## 5. Evidence and final reporting\n108: \n109: For the new requirements, record:\n110: \n111: - Exact source files and relevant diffs.\n112: - Test names and test commands.\n113: - Exit codes and complete relevant output.\n114: - Before-and-after behavior.\n115: - Audit-record examples with secrets excluded.\n116: - Evidence that audit persistence precedes execution.\n117: - Actual panel model identities and session IDs.\n118: - SHA-256 hashes of the addendum, implementation artifacts, and test evidence.\n119: \n120: Use the original mission's status vocabulary:\n121: \n122: - PROVEN\n123: - SUPPORTED\n124: - NOT ESTABLISHED\n125: - GOVERNANCE GAP\n126: - REQUIRES OWNER ACTION\n127: \n128: Do not claim trusted identity, durable auditing, or gateway enforcement based solely on architecture or successful model-generated tests.\n129: \n130: ## 6. Original mission remains controlling\n131: \n132: All original hard stops remain effective.\n133: \n134: In particular:\n135: \n136: - Never write `.opencode/**`.\n137: - Never read or expose token contents.\n138: - Do not perform token remediation without separate owner authorization.\n139: - Do not rebaseline.\n140: - Do not push.\n141: - Do not reset, rebase, stash, or clean.\n142: - Never delete evidence.\n143: - Never touch F2, S8, or Experiment J.\n144: - Do not claim backend isolation until it is independently implemented and verified.\n145: \n146: The gateway remains read-only.\n147: \n148: Mutating, external-write, and agent-launching capabilities remain unavailable through it unless a future separately authorized mission establishes and verifies a different policy.\n149: \n150: **End of Addendum 01**"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499486354,
+            "ran": 1796499486881,
+            "completed": 1796499486897
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-9f43b04bdf6443c4",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\gateway.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\gateway.py, lines 1-494\n1: \"\"\"Fail-closed read-only tool-desk gateway.\n2: \n3: Public surface:\n4: \n5: * ``search_capabilities(query, limit)``\n6: * ``describe_capability(capability_id)``\n7: * ``call_readonly_capability(capability_id, arguments)``\n8: \n9: None of these accepts an identity or a role/profile selector. Identity comes\n10: only from the out-of-band ``context_provider`` plus the injected\n11: ``IdentityProvider``. Discovery and execution are both scoped to the\n12: authenticated role's validated 3-10-tool profile.\n13: \n14: Only capabilities that are simultaneously ``READ_ONLY``, ``LOCAL_ONLY``,\n15: classified, fresh, and inside the authenticated role profile are callable. The\n16: gateway persists and verifies a chained audit record before the execution\n17: facade is invoked.\n18: \n19: Classification comes only from the gateway's own pinned ``Capability``\n20: records and validated profile document. This module deliberately does not use\n21: the ``/capabilities`` heuristic, which defaults unknown tools to READ_ONLY.\n22: \n23: The authenticated identity is audit metadata only downstream: the existing\n24: scoped backend route does not enforce per-agent identity. See\n25: ``GOVERNANCE GAP ΓÇö TRUSTED AGENT IDENTITY NOT ESTABLISHED`` in\n26: ``identity.py``.\n27: \"\"\"\n28: \n29: from __future__ import annotations\n30: \n31: from collections.abc import Mapping\n32: from typing import Any, Callable\n33: \n34: from .audit import (\n35:     AuditError,\n36:     AuditIntegrityError,\n37:     AuditRecord,\n38:     AuditVerificationError,\n39:     AuditWriteError,\n40:     JsonlAuditStore,\n41: )\n42: from .facade import (\n43:     ExecutionFacade,\n44:     FacadeUnavailableError,\n45:     UnavailableExecutionFacade,\n46: )\n47: from .identity import IdentityProvider, UnavailableIdentityProvider\n48: from .models import (\n49:     Capability,\n50:     CapabilityClass,\n51:     Decision,\n52:     EgressPolicy,\n53:     ExecutionRequest,\n54:     GatewayResponse,\n55:     Identity,\n56:     new_correlation_id,\n57: )\n58: from .profiles import (\n59:     ProfileDocument,\n60:     ProfileValidationError,\n61:     load_profiles,\n62:     validate_profiles,\n63: )\n64: from .registry import CapabilityRegistry\n65: \n66: # Stable denial reasons used by tests and callers.\n67: MISSING_TRUSTED_IDENTITY = \"missing_trusted_identity\"\n68: MISSING_ROLE = \"missing_role\"\n69: PROFILE_INVALID = \"profile_invalid\"\n70: UNKNOWN_CAPABILITY = \"unknown_capability\"\n71: MISSING_CLASSIFICATION = \"missing_classification\"\n72: UNKNOWN_CLASSIFICATION = \"unknown_classification\"\n73: STALE_REGISTRATION = \"stale_registration\"\n74: CLASSIFICATION_NOT_READ_ONLY = \"classification_not_read_only\"\n75: MISSING_EGRESS_CLASSIFICATION = \"missing_egress_classification\"\n76: EGRESS_NOT_LOCAL_ONLY = \"egress_not_local_only\"\n77: CAPABILITY_OUTSIDE_ROLE_PROFILE = \"capability_outside_role_profile\"\n78: INVALID_ARGUMENTS = \"invalid_arguments\"\n79: INVALID_QUERY = \"invalid_query\"\n80: AUDIT_WRITE_FAILED = \"audit_write_failed\"\n81: AUDIT_VERIFICATION_FAILED = \"audit_verification_failed\"\n82: AUDIT_INTEGRITY_FAILED = \"audit_integrity_failed\"\n83: AUDIT_FAILURE = \"audit_failure\"\n84: EXECUTION_FACADE_UNAVAILABLE = \"execution_facade_unavailable\"\n85: EXECUTION_FAILED = \"execution_failed\"\n86: \n87: \n88: class ToolDeskGateway:\n89:     \"\"\"Read-only, identity-bound, audit-before-execute capability gateway.\"\"\"\n90: \n91:     def __init__(\n92:         self,\n93:         *,\n94:         registry: CapabilityRegistry,\n95:         context_provider: Callable[[], object | None],\n96:         audit_store: JsonlAuditStore,\n97:         identity_provider: IdentityProvider | None = None,\n98:         execution_facade: ExecutionFacade | None = None,\n99:         profiles: ProfileDocument | None = None,\n100:     ) -> None:\n101:         if not isinstance(registry, CapabilityRegistry):\n102:             raise TypeError(\"registry must be a CapabilityRegistry\")\n103:         if not callable(context_provider):\n104:             raise TypeError(\"context_provider must be callable\")\n105:         if audit_store is None:\n106:             raise ValueError(\"audit_store is required\")\n107:         self._registry = registry\n108:         self._context_provider = context_provider\n109:         self._identity_provider = identity_provider or UnavailableIdentityProvider()\n110:         self._audit_store = audit_store\n111:         self._execution_facade = execution_facade or UnavailableExecutionFacade()\n112:         # Loading validates structure and the embedded content hash. Any load\n113:         # failure is fatal at construction (fail closed).\n114:         self._profiles = profiles if profiles is not None else load_profiles()\n115: \n116:     # ------------------------------------------------------------------\n117:     # Public tools (identity is never an argument)\n118:     # ------------------------------------------------------------------\n119: \n120:     def search_capabilities(self, query: str, limit: int) -> GatewayResponse:\n121:         \"\"\"Search the authenticated role's profile for callable capabilities.\"\"\"\n122: \n123:         correlation_id = new_correlation_id()\n124:         identity, reason = self._authenticate()\n125:         if identity is None:\n126:             return self._deny(\n127:                 tool=\"search_capabilities\",\n128:                 correlation_id=correlation_id,\n129:                 capability_id=None,\n130:                 classification=None,\n131:                 identity=None,\n132:                 reason=reason or MISSING_TRUSTED_IDENTITY,\n133:             )\n134:         if not isinstance(query, str):\n135:             return self._deny(\n136:                 tool=\"search_capabilities\",\n137:                 correlation_id=correlation_id,\n138:                 capability_id=None,\n139:                 classification=None,\n140:                 identity=identity,\n141:                 reason=INVALID_QUERY,\n142:             )\n143: \n144:         role_ids, reason = self._role_capability_ids(identity)\n145:         if role_ids is None:\n146:             return self._deny(\n147:                 tool=\"search_capabilities\",\n148:                 correlation_id=correlation_id,\n149:                 capability_id=None,\n150:                 classification=None,\n151:                 identity=identity,\n152:                 reason=reason or PROFILE_INVALID,\n153:             )\n154: \n155:         capabilities = [\n156:             capability\n157:             for capability in self._registry.search(query, limit)\n158:             if capability.id in role_ids\n159:         ]\n160:         return GatewayResponse(\n161:             ok=True,\n162:             decision=Decision.ALLOW,\n163:             tool=\"search_capabilities\",\n164:             correlation_id=correlation_id,\n165:             identity=identity.agent_id,\n166:             data=[capability.public_dict() for capability in capabilities],\n167:         )\n168: \n169:     def describe_capability(self, capability_id: str) -> GatewayResponse:\n170:         \"\"\"Describe one callable capability inside the authenticated profile.\"\"\"\n171: \n172:         correlation_id = new_correlation_id()\n173:         identity, reason = self._authenticate()\n174:         if identity is None:\n175:             return self._deny(\n176:                 tool=\"describe_capability\",\n177:                 correlation_id=correlation_id,\n178:                 capability_id=capability_id if isinstance(capability_id, str) else None,\n179:                 classification=None,\n180:                 identity=None,\n181:                 reason=reason or MISSING_TRUSTED_IDENTITY,\n182:             )\n183: \n184:         capability = self._registry.get(capability_id)\n185:         if capability is None:\n186:             return self._deny(\n187:                 tool=\"describe_capability\",\n188:                 correlation_id=correlation_id,\n189:                 capability_id=capability_id if isinstance(capability_id, str) else None,\n190:                 classification=None,\n191:                 identity=identity,\n192:                 reason=UNKNOWN_CAPABILITY,\n193:             )\n194: \n195:         policy_reason = self._capability_policy_reason(capability)\n196:         if policy_reason is not None:\n197:             return self._deny(\n198:                 tool=\"describe_capability\",\n199:                 correlation_id=correlation_id,\n200:                 capability_id=capability.id,\n201:                 classification=capability.classification,\n202:                 identity=identity,\n203:                 reason=policy_reason,\n204:             )\n205: \n206:         role_ids, reason = self._role_capability_ids(identity)\n207:         if role_ids is None:\n208:             return self._deny(\n209:                 tool=\"describe_capability\",\n210:                 correlation_id=correlation_id,\n211:                 capability_id=capability.id,\n212:                 classification=capability.classification,\n213:                 identity=identity,\n214:                 reason=reason or PROFILE_INVALID,\n215:             )\n216:         if capability.id not in role_ids:\n217:             return self._deny(\n218:                 tool=\"describe_capability\",\n219:                 correlation_id=correlation_id,\n220:                 capability_id=capability.id,\n221:                 classification=capability.classification,\n222:                 identity=identity,\n223:                 reason=CAPABILITY_OUTSIDE_ROLE_PROFILE,\n224:             )\n225: \n226:         return GatewayResponse(\n227:             ok=True,\n228:             decision=Decision.ALLOW,\n229:             tool=\"describe_capability\",\n230:             correlation_id=correlation_id,\n231:             capability_id=capability.id,\n232:             identity=identity.agent_id,\n233:             classification=capability.classification,\n234:             data=capability.public_dict(),\n235:         )\n236: \n237:     def call_readonly_capability(\n238:         self, capability_id: str, arguments: Mapping[str, Any]\n239:     ) -> GatewayResponse:\n240:         \"\"\"Authorize, audit, verify, then invoke one read-only capability.\"\"\"\n241: \n242:         correlation_id = new_correlation_id()\n243:         identity, reason = self._authenticate()\n244:         if identity is None:\n245:             return self._deny(\n246:                 tool=\"call_readonly_capability\",\n247:                 correlation_id=correlation_id,\n248:                 capability_id=capability_id if isinstance(capability_id, str) else None,\n249:                 classification=None,\n250:                 identity=None,\n251:                 reason=reason or MISSING_TRUSTED_IDENTITY,\n252:             )\n253: \n254:         capability = self._registry.get(capability_id)\n255:         if capability is None:\n256:             return self._deny(\n257:                 tool=\"call_readonly_capability\",\n258:                 correlation_id=correlation_id,\n259:                 capability_id=capability_id if isinstance(capability_id, str) else None,\n260:                 classification=None,\n261:                 identity=identity,\n262:                 reason=UNKNOWN_CAPABILITY,\n263:             )\n264: \n265:         policy_reason = self._capability_policy_reason(capability)\n266:         if policy_reason is not None:\n267:             return self._deny(\n268:                 tool=\"call_readonly_capability\",\n269:                 correlation_id=correlation_id,\n270:                 capability_id=capability.id,\n271:                 classification=capability.classification,\n272:                 identity=identity,\n273:                 reason=policy_reason,\n274:             )\n275: \n276:         if not isinstance(arguments, Mapping):\n277:             return self._deny(\n278:                 tool=\"call_readonly_capability\",\n279:                 correlation_id=correlation_id,\n280:                 capability_id=capability.id,\n281:                 classification=capability.classification,\n282:                 identity=identity,\n283:                 reason=INVALID_ARGUMENTS,\n284:             )\n285: \n286:         role_ids, reason = self._role_capability_ids(identity)\n287:         if role_ids is None:\n288:             return self._deny(\n289:                 tool=\"call_readonly_capability\",\n290:                 correlation_id=correlation_id,\n291:                 capability_id=capability.id,\n292:                 classification=capability.classification,\n293:                 identity=identity,\n294:                 reason=reason or PROFILE_INVALID,\n295:             )\n296:         if capability.id not in role_ids:\n297:             return self._deny(\n298:                 tool=\"call_readonly_capability\",\n299:                 correlation_id=correlation_id,\n300:                 capability_id=capability.id,\n301:                 classification=capability.classification,\n302:                 identity=identity,\n303:                 reason=CAPABILITY_OUTSIDE_ROLE_PROFILE,\n304:             )\n305: \n306:         record = AuditRecord.create(\n307:             identity=identity.agent_id,\n308:             capability_id=capability.id,\n309:             classification=capability.classification.value,\n310:             decision=Decision.ALLOW.value,\n311:             correlation_id=correlation_id,\n312:         )\n313:         try:\n314:             record_hash = self._audit_store.append_and_verify(record)\n315:         except AuditWriteError:\n316:             return self._deny_after_audit_failure(\n317:                 correlation_id, capability, identity, AUDIT_WRITE_FAILED\n318:             )\n319:         except AuditIntegrityError:\n320:             return self._deny_after_audit_failure(\n321:                 correlation_id, capability, identity, AUDIT_INTEGRITY_FAILED\n322:             )\n323:         except AuditVerificationError:\n324:             return self._deny_after_audit_failure(\n325:                 correlation_id, capability, identity, AUDIT_VERIFICATION_FAILED\n326:             )\n327:         except AuditError:\n328:             return self._deny_after_audit_failure(\n329:                 correlation_id, capability, identity, AUDIT_FAILURE\n330:             )\n331:         except Exception:\n332:             return self._deny_after_audit_failure(\n333:                 correlation_id, capability, identity, AUDIT_FAILURE\n334:             )\n335: \n336:         request = ExecutionRequest(\n337:             identity=identity,\n338:             capability=capability,\n339:             arguments=dict(arguments),\n340:             correlation_id=correlation_id,\n341:             audit_record_hash=record_hash,\n342:         )\n343:         try:\n344:             data = self._execution_facade.execute(request)\n345:         except FacadeUnavailableError:\n346:             return GatewayResponse(\n347:                 ok=False,\n348:                 decision=Decision.DENY,\n349:                 tool=\"call_readonly_capability\",\n350:                 correlation_id=correlation_id,\n351:                 capability_id=capability.id,\n352:                 identity=identity.agent_id,\n353:                 classification=capability.classification,\n354:                 error=EXECUTION_FACADE_UNAVAILABLE,\n355:                 reason=EXECUTION_FACADE_UNAVAILABLE,\n356:                 audit_record_hash=record_hash,\n357:             )\n358:         except Exception as exc:\n359:             return GatewayResponse(\n360:                 ok=False,\n361:                 decision=Decision.DENY,\n362:                 tool=\"call_readonly_capability\",\n363:                 correlation_id=correlation_id,\n364:                 capability_id=capability.id,\n365:                 identity=identity.agent_id,\n366:                 classification=capability.classification,\n367:                 error=type(exc).__name__,\n368:                 reason=EXECUTION_FAILED,\n369:                 audit_record_hash=record_hash,\n370:             )\n371: \n372:         return GatewayResponse(\n373:             ok=True,\n374:             decision=Decision.ALLOW,\n375:             tool=\"call_readonly_capability\",\n376:             correlation_id=correlation_id,\n377:             capability_id=capability.id,\n378:             identity=identity.agent_id,\n379:             classification=capability.classification,\n380:             data=data,\n381:             audit_record_hash=record_hash,\n382:         )\n383: \n384:     # ------------------------------------------------------------------\n385:     # Internals\n386:     # ------------------------------------------------------------------\n387: \n388:     def _authenticate(self) -> tuple[Identity | None, str | None]:\n389:         \"\"\"Resolve identity only from the out-of-band trusted context.\"\"\"\n390: \n391:         try:\n392:             context = self._context_provider()\n393:         except Exception:\n394:             return None, MISSING_TRUSTED_IDENTITY\n395:         if context is None:\n396:             return None, MISSING_TRUSTED_IDENTITY\n397:         try:\n398:             identity = self._identity_provider.resolve(context)\n399:         except Exception:\n400:             return None, MISSING_TRUSTED_IDENTITY\n401:         if not isinstance(identity, Identity):\n402:             return None, MISSING_TRUSTED_IDENTITY\n403:         if not identity.agent_id.strip():\n404:             return None, MISSING_TRUSTED_IDENTITY\n405:         return identity, None\n406: \n407:     def _role_capability_ids(\n408:         self, identity: Identity\n409:     ) -> tuple[set[str] | None, str | None]:\n410:         \"\"\"Re-validate the whole profile and return the authenticated role set.\"\"\"\n411: \n412:         try:\n413:             validated = validate_profiles(self._profiles, self._registry)\n414:         except ProfileValidationError:\n415:             return None, PROFILE_INVALID\n416:         if identity.role is None or identity.role not in validated:\n417:             return None, MISSING_ROLE\n418:         return set(validated[identity.role]), None\n419: \n420:     def _capability_policy_reason(self, capability: Capability) -> str | None:\n421:         if capability.classification is None:\n422:             return MISSING_CLASSIFICATION\n423:         if capability.classification is CapabilityClass.UNKNOWN:\n424:             return UNKNOWN_CLASSIFICATION\n425:         if capability.classification is not CapabilityClass.READ_ONLY:\n426:             return CLASSIFICATION_NOT_READ_ONLY\n427:         if capability.egress is None:\n428:             return MISSING_EGRESS_CLASSIFICATION\n429:         if capability.egress is not EgressPolicy.LOCAL_ONLY:\n430:             return EGRESS_NOT_LOCAL_ONLY\n431:         if not self._registry.is_fresh(capability):\n432:             return STALE_REGISTRATION\n433:         return None\n434: \n435:     def _deny_after_audit_failure(\n436:         self,\n437:         correlation_id: str,\n438:         capability: Capability,\n439:         identity: Identity,\n440:         reason: str,\n441:     ) -> GatewayResponse:\n442:         return GatewayResponse(\n443:             ok=False,\n444:             decision=Decision.DENY,\n445:             tool=\"call_readonly_capability\",\n446:             correlation_id=correlation_id,\n447:             capability_id=capability.id,\n448:             identity=identity.agent_id,\n449:             classification=capability.classification,\n450:             error=reason,\n451:             reason=reason,\n452:             audit_record_hash=None,\n453:         )\n454: \n455:     def _deny(\n456:         self,\n457:         *,\n458:         tool: str,\n459:         correlation_id: str,\n460:         capability_id: str | None,\n461:         classification: CapabilityClass | None,\n462:         identity: Identity | None,\n463:         reason: str,\n464:     ) -> GatewayResponse:\n465:         \"\"\"Deny, best-effort auditing the denial without changing the outcome.\"\"\"\n466: \n467:         record_hash: str | None = None\n468:         try:\n469:             record = AuditRecord.create(\n470:                 identity=identity.agent_id if identity is not None else None,\n471:                 capability_id=capability_id or \"\",\n472:                 classification=(\n473:                     classification.value if classification is not None else None\n474:                 ),\n475:                 decision=Decision.DENY.value,\n476:                 correlation_id=correlation_id,\n477:                 reason=reason,\n478:             )\n479:             record_hash = self._audit_store.append_and_verify(record)\n480:         except Exception:\n481:             record_hash = None\n482: \n483:         return GatewayResponse(\n484:             ok=False,\n485:             decision=Decision.DENY,\n486:             tool=tool,\n487:             correlation_id=correlation_id,\n488:             capability_id=capability_id,\n489:             identity=identity.agent_id if identity is not None else None,\n490:             classification=classification,\n491:             error=reason,\n492:             reason=reason,\n493:             audit_record_hash=record_hash,\n494:         )"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499486642,
+            "ran": 1796499486884,
+            "completed": 1796499486899
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 2599,
+        "output": 81,
+        "reasoning": 0,
+        "cache": {
+          "read": 13056,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6b8ca001FOsKM6trR8bX3s",
+      "time": {
+        "created": 1796499486927,
+        "firstToken": 1796499488015,
+        "streamed": 1796499488451,
+        "completed": 1796499488463
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-bb5a816986aa100e",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\registry.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\registry.py, lines 1-103\n1: \"\"\"Capability registration with a fail-closed TTL.\n2: \n3: ``search`` returns only capabilities that satisfy both policy axes and are\n4: still fresh. The gateway re-checks the same axes before execution; search is a\n5: discovery convenience, never an authorization decision.\n6: \"\"\"\n7: \n8: from __future__ import annotations\n9: \n10: import time\n11: from dataclasses import replace\n12: from typing import Callable, Iterable\n13: \n14: from .models import Capability, CapabilityClass, EgressPolicy\n15: \n16: \n17: class CapabilityRegistry:\n18:     \"\"\"In-memory capability registry with a deterministic freshness clock.\"\"\"\n19: \n20:     def __init__(\n21:         self,\n22:         *,\n23:         ttl_seconds: float = 300.0,\n24:         clock: Callable[[], float] = time.time,\n25:     ) -> None:\n26:         if ttl_seconds <= 0:\n27:             raise ValueError(\"ttl_seconds must be positive\")\n28:         self._ttl_seconds = float(ttl_seconds)\n29:         self._clock = clock\n30:         self._capabilities: dict[str, Capability] = {}\n31: \n32:     def register(self, capability: Capability) -> None:\n33:         \"\"\"Register or replace a capability, stamping its registration time.\"\"\"\n34: \n35:         if not isinstance(capability, Capability):\n36:             raise TypeError(\"capability must be a Capability\")\n37:         if not capability.id:\n38:             raise ValueError(\"capability id must not be empty\")\n39:         if capability.registered_at is None:\n40:             capability = replace(capability, registered_at=self._clock())\n41:         self._capabilities[capability.id] = capability\n42: \n43:     def unregister(self, capability_id: str) -> None:\n44:         \"\"\"Remove a capability. Used by tests and by registry refreshes.\"\"\"\n45: \n46:         self._capabilities.pop(capability_id, None)\n47: \n48:     def get(self, capability_id: str) -> Capability | None:\n49:         if not isinstance(capability_id, str):\n50:             return None\n51:         return self._capabilities.get(capability_id)\n52: \n53:     def all(self) -> Iterable[Capability]:\n54:         return tuple(self._capabilities.values())\n55: \n56:     def is_fresh(self, capability: Capability, *, at: float | None = None) -> bool:\n57:         \"\"\"A registration is fresh only inside the configured TTL.\"\"\"\n58: \n59:         if capability.registered_at is None:\n60:             return False\n61:         now = self._clock() if at is None else at\n62:         return (now - capability.registered_at) <= self._ttl_seconds\n63: \n64:     def is_locally_classified(self, capability: Capability) -> bool:\n65:         \"\"\"Both axes must be explicitly present and permissive.\"\"\"\n66: \n67:         return (\n68:             capability.classification is CapabilityClass.READ_ONLY\n69:             and capability.egress is EgressPolicy.LOCAL_ONLY\n70:         )\n71: \n72:     def search(self, query: str, limit: int = 50) -> list[Capability]:\n73:         \"\"\"Search only callable-shaped capabilities (read-only, local, fresh).\n74: \n75:         This does not know about role profiles; the gateway intersects the\n76:         result with the authenticated role's validated profile.\n77:         \"\"\"\n78: \n79:         try:\n80:             limit_int = int(limit)\n81:         except (TypeError, ValueError):\n82:             limit_int = 50\n83:         limit_int = max(1, min(limit_int, 50))\n84:         needle = query.strip().lower() if isinstance(query, str) else \"\"\n85: \n86:         scored: list[tuple[int, str, Capability]] = []\n87:         for capability in self._capabilities.values():\n88:             if not self.is_locally_classified(capability):\n89:                 continue\n90:             if not self.is_fresh(capability):\n91:                 continue\n92:             haystack = (\n93:                 f\"{capability.id} {capability.name} \"\n94:                 f\"{capability.description} {' '.join(capability.tags)}\"\n95:             ).lower()\n96:             if needle and needle not in haystack:\n97:                 continue\n98:             exact = capability.id.lower() == needle or capability.name.lower() == needle\n99:             score = 2 if exact else 1\n100:             scored.append((score, capability.id, capability))\n101: \n102:         scored.sort(key=lambda item: (-item[0], item[1]))\n103:         return [capability for _, _, capability in scored[:limit_int]]"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499488017,
+            "ran": 1796499488447,
+            "completed": 1796499488462
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-adcb1df586063c0c",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\identity.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\identity.py, lines 1-38\n1: \"\"\"Trusted execution identity for the tool-desk gateway.\n2: \n3: Identity never comes from a model-supplied tool argument, a caller label, or an\n4: environment variable the model can control. The gateway receives an opaque\n5: execution context out of band (``context_provider``) and asks an injected\n6: ``IdentityProvider`` to resolve it.\n7: \n8: The production default is ``UnavailableIdentityProvider``, which always returns\n9: ``None`` and therefore denies every call and discovery request. Wiring a real\n10: provider requires an independently established trusted identity source.\n11: \"\"\"\n12: \n13: from __future__ import annotations\n14: \n15: from typing import Protocol, runtime_checkable\n16: \n17: from .models import Identity\n18: \n19: GOVERNANCE_GAP = \"GOVERNANCE GAP ΓÇö TRUSTED AGENT IDENTITY NOT ESTABLISHED\"\n20: \n21: \n22: @runtime_checkable\n23: class IdentityProvider(Protocol):\n24:     \"\"\"Resolve an out-of-band execution context into an authenticated identity.\"\"\"\n25: \n26:     def resolve(self, context: object | None) -> Identity | None:\n27:         \"\"\"Return the authenticated identity, or ``None`` to deny.\"\"\"\n28: \n29: \n30: class UnavailableIdentityProvider:\n31:     \"\"\"Production default: no trusted identity source exists yet.\n32: \n33:     Returning ``None`` is intentional. Do not replace this with environment\n34:     values, caller labels, or model-supplied identity.\n35:     \"\"\"\n36: \n37:     def resolve(self, context: object | None) -> Identity | None:\n38:         return None"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499488160,
+            "ran": 1796499488450,
+            "completed": 1796499488460
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 6675,
+        "output": 68,
+        "reasoning": 0,
+        "cache": {
+          "read": 15232,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6bee30017cW8F8RaZNzTGx",
+      "time": {
+        "created": 1796499488489,
+        "firstToken": 1796499489648,
+        "streamed": 1796499490270,
+        "completed": 1796499490286
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-9afc53d2d9c5f155",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\audit.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\audit.py, lines 1-245\n1: \"\"\"Durable, tamper-evident audit records.\n2: \n3: The gateway persists and independently verifies a record before invoking the\n4: execution facade. Verification does not merely check that a row exists: it\n5: recomputes every row hash, checks the previous-hash chain, rejects duplicate\n6: correlation ids, and compares the persisted semantic fields with the intended\n7: record.\n8: \n9: Known boundary: the chain detects tampering within the file. It cannot detect\n10: whole-file truncation or replacement without an external anchor. The store also\n11: assumes a single writer process; an in-process lock serializes this instance.\n12: \"\"\"\n13: \n14: from __future__ import annotations\n15: \n16: import json\n17: import os\n18: import threading\n19: from dataclasses import dataclass\n20: from datetime import datetime, timezone\n21: from pathlib import Path\n22: from typing import Any, Mapping\n23: \n24: \n25: class AuditError(Exception):\n26:     \"\"\"Base class for all fail-closed audit failures.\"\"\"\n27: \n28: \n29: class AuditWriteError(AuditError):\n30:     \"\"\"The durable append itself failed.\"\"\"\n31: \n32: \n33: class AuditVerificationError(AuditError):\n34:     \"\"\"The persisted record could not be independently verified.\"\"\"\n35: \n36: \n37: class AuditIntegrityError(AuditError):\n38:     \"\"\"A chain or uniqueness invariant was violated.\"\"\"\n39: \n40: \n41: def compute_record_hash(body: Mapping[str, Any]) -> str:\n42:     \"\"\"Hash a canonical JSON body (all fields except ``record_hash``).\"\"\"\n43: \n44:     import hashlib\n45: \n46:     canonical = json.dumps(\n47:         dict(body), sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False\n48:     ).encode(\"utf-8\")\n49:     return hashlib.sha256(canonical).hexdigest()\n50: \n51: \n52: @dataclass(frozen=True)\n53: class AuditRecord:\n54:     \"\"\"The intended audit record, before the store stamps chain fields.\"\"\"\n55: \n56:     identity: str | None\n57:     capability_id: str\n58:     classification: str | None\n59:     decision: str\n60:     timestamp: str\n61:     correlation_id: str\n62:     reason: str | None = None\n63: \n64:     @classmethod\n65:     def create(\n66:         cls,\n67:         *,\n68:         identity: str | None,\n69:         capability_id: str,\n70:         classification: str | None,\n71:         decision: str,\n72:         correlation_id: str,\n73:         reason: str | None = None,\n74:     ) -> \"AuditRecord\":\n75:         return cls(\n76:             identity=identity,\n77:             capability_id=capability_id,\n78:             classification=classification,\n79:             decision=decision,\n80:             timestamp=datetime.now(timezone.utc).isoformat(timespec=\"microseconds\"),\n81:             correlation_id=correlation_id,\n82:             reason=reason,\n83:         )\n84: \n85:     def body(self, prev_hash: str) -> dict[str, Any]:\n86:         return {\n87:             \"identity\": self.identity,\n88:             \"capability_id\": self.capability_id,\n89:             \"classification\": self.classification,\n90:             \"decision\": self.decision,\n91:             \"timestamp\": self.timestamp,\n92:             \"correlation_id\": self.correlation_id,\n93:             \"reason\": self.reason,\n94:             \"prev_hash\": prev_hash,\n95:         }\n96: \n97: \n98: class JsonlAuditStore:\n99:     \"\"\"Append-only JSONL audit store with fsync and read-back verification.\"\"\"\n100: \n101:     SEMANTIC_FIELDS = (\n102:         \"identity\",\n103:         \"capability_id\",\n104:         \"classification\",\n105:         \"decision\",\n106:         \"timestamp\",\n107:         \"correlation_id\",\n108:         \"reason\",\n109:     )\n110: \n111:     def __init__(self, path: str | Path) -> None:\n112:         self.path = Path(path)\n113:         self.path.parent.mkdir(parents=True, exist_ok=True)\n114:         self.verified_correlation_ids: set[str] = set()\n115:         self._lock = threading.Lock()\n116: \n117:     def append_and_verify(self, record: AuditRecord) -> str:\n118:         \"\"\"Persist, fsync, then independently verify the record and its chain.\n119: \n120:         Returns the verified record hash. Raises an ``AuditError`` subclass on\n121:         any failure; callers must deny execution in that case.\n122:         \"\"\"\n123: \n124:         with self._lock:\n125:             rows = self._read_records()\n126:             prev_hash = self._verify_chain(rows)\n127: \n128:             if any(row.get(\"correlation_id\") == record.correlation_id for row in rows):\n129:                 raise AuditIntegrityError(\n130:                     \"duplicate correlation id: \" + record.correlation_id\n131:                 )\n132: \n133:             body = record.body(prev_hash)\n134:             record_hash = compute_record_hash(body)\n135:             payload = dict(body)\n136:             payload[\"record_hash\"] = record_hash\n137:             line = json.dumps(\n138:                 payload, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False\n139:             )\n140:             self._append_line(line)\n141: \n142:             rows_after = self._read_records()\n143:             self._verify_chain(\n144:                 rows_after, expected_record=record, expected_hash=record_hash\n145:             )\n146:             self.verified_correlation_ids.add(record.correlation_id)\n147:             return record_hash\n148: \n149:     # -- extensible seams used by the security tests ---------------------\n150: \n151:     def _append_line(self, line: str) -> None:\n152:         try:\n153:             with self.path.open(\"a\", encoding=\"utf-8\", newline=\"\\n\") as handle:\n154:                 handle.write(line + \"\\n\")\n155:                 handle.flush()\n156:                 os.fsync(handle.fileno())\n157:         except OSError as exc:\n158:             raise AuditWriteError(f\"audit append failed: {exc}\") from exc\n159: \n160:     def _read_records(self) -> list[dict[str, Any]]:\n161:         if not self.path.exists():\n162:             return []\n163:         try:\n164:             text = self.path.read_text(encoding=\"utf-8\")\n165:         except OSError as exc:\n166:             raise AuditVerificationError(f\"audit read-back failed: {exc}\") from exc\n167: \n168:         rows: list[dict[str, Any]] = []\n169:         for line_number, line in enumerate(text.splitlines(), start=1):\n170:             if not line.strip():\n171:                 continue\n172:             try:\n173:                 payload = json.loads(line)\n174:             except json.JSONDecodeError as exc:\n175:                 raise AuditVerificationError(\n176:                     f\"audit row {line_number} is not valid JSON\"\n177:                 ) from exc\n178:             if not isinstance(payload, dict):\n179:                 raise AuditVerificationError(\n180:                     f\"audit row {line_number} is not a JSON object\"\n181:                 )\n182:             rows.append(payload)\n183:         return rows\n184: \n185:     def _verify_chain(\n186:         self,\n187:         rows: list[dict[str, Any]],\n188:         *,\n189:         expected_record: AuditRecord | None = None,\n190:         expected_hash: str | None = None,\n191:     ) -> str:\n192:         \"\"\"Verify hashes, linkage, uniqueness, and the intended record.\"\"\"\n193: \n194:         prev_hash = \"\"\n195:         seen: set[str] = set()\n196:         matched = expected_record is None\n197: \n198:         for index, row in enumerate(rows, start=1):\n199:             stored_hash = row.get(\"record_hash\")\n200:             if not isinstance(stored_hash, str):\n201:                 raise AuditVerificationError(\n202:                     f\"audit row {index} has no string record_hash\"\n203:                 )\n204: \n205:             body = {key: value for key, value in row.items() if key != \"record_hash\"}\n206:             if compute_record_hash(body) != stored_hash:\n207:                 raise AuditVerificationError(\n208:                     f\"audit row {index} hash does not match its content\"\n209:                 )\n210:             if row.get(\"prev_hash\") != prev_hash:\n211:                 raise AuditVerificationError(\n212:                     f\"audit row {index} breaks the prev-hash chain\"\n213:                 )\n214: \n215:             correlation_id = row.get(\"correlation_id\")\n216:             if not isinstance(correlation_id, str) or not correlation_id:\n217:                 raise AuditVerificationError(\n218:                     f\"audit row {index} has no correlation id\"\n219:                 )\n220:             if correlation_id in seen:\n221:                 raise AuditIntegrityError(\n222:                     f\"duplicate correlation id at row {index}: {correlation_id}\"\n223:                 )\n224:             seen.add(correlation_id)\n225: \n226:             if (\n227:                 expected_record is not None\n228:                 and correlation_id == expected_record.correlation_id\n229:             ):\n230:                 for field in self.SEMANTIC_FIELDS:\n231:                     if row.get(field) != getattr(expected_record, field):\n232:                         raise AuditVerificationError(\n233:                             f\"audit field {field!r} does not match the intended record\"\n234:                         )\n235:                 if expected_hash is None or stored_hash != expected_hash:\n236:                     raise AuditVerificationError(\n237:                         \"audit record hash does not match the intended record\"\n238:                     )\n239:                 matched = True\n240: \n241:             prev_hash = stored_hash\n242: \n243:         if not matched:\n244:             raise AuditVerificationError(\"intended audit record was not persisted\")\n245:         return prev_hash"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499489649,
+            "ran": 1796499490262,
+            "completed": 1796499490282
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-90ac2ac383cb84ab",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\facade.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\facade.py, lines 1-102\n1: \"\"\"Execution facades.\n2: \n3: The gateway never executes a capability itself. It hands a verified\n4: ``ExecutionRequest`` to an injected facade. The production default\n5: ``UnavailableExecutionFacade`` denies.\n6: \n7: ``BackendExecutionFacade`` documents the shape of the existing scoped backend\n8: route ``POST /agents/{agent_id}/tools/{tool_name}``. It takes authentication\n9: headers from an injected callable and an injected transport. It never reads a\n10: token file, an environment variable, or any secret. Production wiring and\n11: backend isolation are NOT ESTABLISHED by this module.\n12: \"\"\"\n13: \n14: from __future__ import annotations\n15: \n16: from typing import Any, Callable, Mapping, Protocol, runtime_checkable\n17: from urllib.parse import quote\n18: \n19: from .models import ExecutionRequest\n20: \n21: \n22: class ExecutionFacadeError(Exception):\n23:     \"\"\"Base class for execution-facade failures.\"\"\"\n24: \n25: \n26: class FacadeUnavailableError(ExecutionFacadeError):\n27:     \"\"\"No execution backend is configured.\"\"\"\n28: \n29: \n30: @runtime_checkable\n31: class ExecutionFacade(Protocol):\n32:     def execute(self, request: ExecutionRequest) -> Any:\n33:         \"\"\"Invoke the capability. Called only after audit verification.\"\"\"\n34: \n35: \n36: class UnavailableExecutionFacade:\n37:     \"\"\"Production default: no execution backend is wired.\"\"\"\n38: \n39:     def execute(self, request: ExecutionRequest) -> Any:\n40:         raise FacadeUnavailableError(\"execution facade is not configured\")\n41: \n42: \n43: class BackendExecutionFacade:\n44:     \"\"\"Injected-auth facade for the existing scoped agent-tool route.\n45: \n46:     Route: ``POST /agents/{agent_id}/tools/{tool_name}``.\n47: \n48:     The caller must inject:\n49: \n50:     * ``auth_headers`` ΓÇö returns the headers for the scoped request. This class\n51:       never reads a token, environment value, or credential file itself.\n52:     * ``transport`` ΓÇö performs the actual HTTP call. Production wiring is not\n53:       provided here and is NOT ESTABLISHED.\n54: \n55:     The identity must match the configured ``agent_id``; a mismatch is refused\n56:     before any transport call.\n57: \n58:     Downstream identity enforcement is NOT ESTABLISHED. The existing scoped\n59:     route takes ``agent_id`` from the URL path, and\n60:     ``runtime_v2/api/agent_service_v2.py`` discards it when dispatching\n61:     ``run_tool(tool_name, payload)``. Therefore the gateway identity is audit\n62:     metadata only; it must not be described as per-agent backend enforcement.\n63:     See ``GOVERNANCE GAP ΓÇö TRUSTED AGENT IDENTITY NOT ESTABLISHED``.\n64:     \"\"\"\n65: \n66:     def __init__(\n67:         self,\n68:         *,\n69:         base_url: str,\n70:         agent_id: str,\n71:         auth_headers: Callable[[], Mapping[str, str]],\n72:         transport: Callable[\n73:             [str, Mapping[str, str], Mapping[str, Any]], Any\n74:         ],\n75:     ) -> None:\n76:         if not isinstance(base_url, str) or not base_url.strip():\n77:             raise ValueError(\"base_url must be a non-empty string\")\n78:         if not isinstance(agent_id, str) or not agent_id.strip():\n79:             raise ValueError(\"agent_id must be a non-empty string\")\n80:         if not callable(auth_headers):\n81:             raise TypeError(\"auth_headers must be callable\")\n82:         if not callable(transport):\n83:             raise TypeError(\"transport must be callable\")\n84:         self.base_url = base_url.rstrip(\"/\")\n85:         self.agent_id = agent_id\n86:         self.auth_headers = auth_headers\n87:         self.transport = transport\n88: \n89:     def execute(self, request: ExecutionRequest) -> Any:\n90:         if request.identity.agent_id != self.agent_id:\n91:             raise ExecutionFacadeError(\n92:                 \"authenticated identity does not match the configured agent\"\n93:             )\n94:         headers = self.auth_headers()\n95:         if not isinstance(headers, Mapping):\n96:             raise ExecutionFacadeError(\"auth_headers must return a mapping\")\n97: \n98:         url = (\n99:             f\"{self.base_url}/agents/{quote(self.agent_id, safe='')}\"\n100:             f\"/tools/{quote(request.capability.id, safe='')}\"\n101:         )\n102:         return self.transport(url, dict(headers), dict(request.arguments))"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499489797,
+            "ran": 1796499490269,
+            "completed": 1796499490284
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 1674,
+        "output": 69,
+        "reasoning": 0,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6c6160013BSLaxZzQemkot",
+      "time": {
+        "created": 1796499490334,
+        "firstToken": 1796499491528,
+        "streamed": 1796499492071,
+        "completed": 1796499492084
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-bb703bed23bf952c",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\profiles.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\profiles.py, lines 1-265\n1: \"\"\"Role profiles: exact pinned read-only capability ids, versioned and hashed.\n2: \n3: Profiles are bound to the authenticated role carried by the trusted identity.\n4: A model cannot select or substitute a profile. The gateway re-validates the\n5: document's integrity hash and registry membership on every call; an unknown,\n6: reclassified, egress-allowed, or stale profile entry denies the request.\n7: \n8: Profiles pin explicit operation ids (``tool.<operation>``), never mixed\n9: read/write tool names such as ``filesystem`` or ``mcp``. Existing tool names\n10: mix read and write actions, so naming a tool would expose writes. Every id must\n11: match ``^tool\\\\.[a-z0-9_]+(?:\\\\.[a-z0-9_]+)*$`` and belong to the reviewed\n12: ``ALLOWED_OPERATION_IDS`` allowlist; shape alone does not authorize an alias.\n13: Bare tool names, shaped aliases, uppercase, slashes, and globs are rejected.\n14: \n15: Coverage is a curated subset only. It does not claim the full 201-tool surface\n16: (22 built-in + 179 external MCP at the 2026-12-05 settled state). External MCP\n17: entries are absent unless explicitly classified read-only and local-only.\n18: \"\"\"\n19: \n20: from __future__ import annotations\n21: \n22: import hashlib\n23: import json\n24: import re\n25: import string\n26: from dataclasses import dataclass\n27: from pathlib import Path\n28: from types import MappingProxyType\n29: from typing import Mapping, Sequence\n30: \n31: from .models import CapabilityClass, EgressPolicy\n32: from .registry import CapabilityRegistry\n33: \n34: PROFILES_PATH = Path(__file__).with_name(\"profiles.json\")\n35: \n36: EXPECTED_ROLES = (\n37:     \"orchestrator\",\n38:     \"researcher\",\n39:     \"architect\",\n40:     \"implementer\",\n41:     \"tester\",\n42:     \"repairer\",\n43:     \"reviewer\",\n44:     \"security-reviewer\",\n45:     \"evidence-recorder\",\n46: )\n47: \n48: MIN_PROFILE_SIZE = 3\n49: MAX_PROFILE_SIZE = 10\n50: _PROFILE_ID_PATTERN = re.compile(r\"^tool\\.[a-z0-9_]+(?:\\.[a-z0-9_]+)*$\")\n51: \n52: # Reviewed allowlist: exactly the operation ids used by profiles.json.\n53: # Shape alone cannot distinguish an operation id from a mixed tool alias such\n54: # as ``tool.filesystem``; allowlist membership is the authoritative control.\n55: ALLOWED_OPERATION_IDS: frozenset[str] = frozenset(\n56:     {\n57:         \"tool.coverage_report\",\n58:         \"tool.evidence_lookup\",\n59:         \"tool.git_diff\",\n60:         \"tool.git_status\",\n61:         \"tool.hash_file\",\n62:         \"tool.inspect_ast\",\n63:         \"tool.inspect_profile\",\n64:         \"tool.lint_check\",\n65:         \"tool.list_directory\",\n66:         \"tool.mission_status\",\n67:         \"tool.read_docs\",\n68:         \"tool.read_file\",\n69:         \"tool.read_manifest\",\n70:         \"tool.review_findings\",\n71:         \"tool.ruff_check\",\n72:         \"tool.search_missions\",\n73:         \"tool.search_symbols\",\n74:         \"tool.search_text\",\n75:         \"tool.security_scan\",\n76:         \"tool.type_check\",\n77:     }\n78: )\n79: \n80: \n81: class ProfileValidationError(ValueError):\n82:     \"\"\"Profile structure, hash, or membership failed validation.\"\"\"\n83: \n84: \n85: def compute_profile_hash(version: int, roles: Mapping[str, Sequence[str]]) -> str:\n86:     \"\"\"SHA-256 over the canonical version+roles document.\"\"\"\n87: \n88:     payload = {\n89:         \"version\": version,\n90:         \"roles\": {role: list(ids) for role, ids in roles.items()},\n91:     }\n92:     canonical = json.dumps(\n93:         payload, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False\n94:     ).encode(\"utf-8\")\n95:     return hashlib.sha256(canonical).hexdigest()\n96: \n97: \n98: def _normalise_roles(roles: Mapping[str, Sequence[str]]) -> dict[str, tuple[str, ...]]:\n99:     if not isinstance(roles, Mapping):\n100:         raise ProfileValidationError(\"roles must be a mapping\")\n101:     normalised: dict[str, tuple[str, ...]] = {}\n102:     for role, capability_ids in roles.items():\n103:         if not isinstance(role, str) or not role:\n104:             raise ProfileValidationError(\"role names must be non-empty strings\")\n105:         if isinstance(capability_ids, (str, bytes)) or not isinstance(\n106:             capability_ids, Sequence\n107:         ):\n108:             raise ProfileValidationError(f\"profile {role!r} must be a sequence of ids\")\n109:         normalised[role] = tuple(capability_ids)\n110:     return normalised\n111: \n112: \n113: @dataclass(frozen=True)\n114: class ProfileDocument:\n115:     \"\"\"A loaded, versioned, content-hashed role profile document.\"\"\"\n116: \n117:     version: int\n118:     roles: Mapping[str, tuple[str, ...]]\n119:     content_hash: str\n120: \n121:     @classmethod\n122:     def create(\n123:         cls, roles: Mapping[str, Sequence[str]], *, version: int = 1\n124:     ) -> \"ProfileDocument\":\n125:         \"\"\"Build a coherent document (used by tests and controlled tooling).\"\"\"\n126: \n127:         normalised = _normalise_roles(roles)\n128:         return cls(\n129:             version=version,\n130:             roles=MappingProxyType(normalised),\n131:             content_hash=compute_profile_hash(version, normalised),\n132:         )\n133: \n134:     def validate_integrity(self) -> None:\n135:         if type(self.version) is not int or self.version < 1:\n136:             raise ProfileValidationError(\"profile version must be a positive integer\")\n137:         if not isinstance(self.roles, Mapping):\n138:             raise ProfileValidationError(\"profile roles must be a mapping\")\n139:         if not isinstance(self.content_hash, str):\n140:             raise ProfileValidationError(\"profile content_hash must be a string\")\n141:         computed = compute_profile_hash(self.version, self.roles)\n142:         if computed != self.content_hash:\n143:             raise ProfileValidationError(\n144:                 \"profile content hash mismatch (profile drift or tampering)\"\n145:             )\n146: \n147: \n148: def _validate_structure(document: ProfileDocument) -> None:\n149:     actual_roles = set(document.roles)\n150:     expected_roles = set(EXPECTED_ROLES)\n151:     if actual_roles != expected_roles:\n152:         missing = sorted(expected_roles - actual_roles)\n153:         extra = sorted(actual_roles - expected_roles)\n154:         raise ProfileValidationError(\n155:             f\"profile roles mismatch (missing={missing}, extra={extra})\"\n156:         )\n157: \n158:     for role in EXPECTED_ROLES:\n159:         capability_ids = document.roles[role]\n160:         if not isinstance(capability_ids, tuple):\n161:             raise ProfileValidationError(f\"profile {role!r} must be a tuple of ids\")\n162:         if not MIN_PROFILE_SIZE <= len(capability_ids) <= MAX_PROFILE_SIZE:\n163:             raise ProfileValidationError(\n164:                 f\"profile {role!r} has {len(capability_ids)} ids; \"\n165:                 f\"expected {MIN_PROFILE_SIZE}-{MAX_PROFILE_SIZE}\"\n166:             )\n167:         if len(set(capability_ids)) != len(capability_ids):\n168:             raise ProfileValidationError(f\"profile {role!r} contains duplicate ids\")\n169:         for capability_id in capability_ids:\n170:             if not isinstance(capability_id, str) or not capability_id.strip():\n171:                 raise ProfileValidationError(\n172:                     f\"profile {role!r} contains a non-string id\"\n173:                 )\n174:             if not _PROFILE_ID_PATTERN.fullmatch(capability_id):\n175:                 raise ProfileValidationError(\n176:                     f\"profile {role!r} id {capability_id!r} does not match \"\n177:                     \"the required tool.<lowercase_operation> shape\"\n178:                 )\n179:             if capability_id not in ALLOWED_OPERATION_IDS:\n180:                 raise ProfileValidationError(\n181:                     f\"profile {role!r} id {capability_id!r} is not in the \"\n182:                     \"reviewed operation allowlist\"\n183:                 )\n184: \n185: \n186: def load_profiles(path: str | Path | None = None) -> ProfileDocument:\n187:     \"\"\"Load and integrity-check a profile document from JSON.\"\"\"\n188: \n189:     profile_path = Path(path) if path is not None else PROFILES_PATH\n190:     try:\n191:         raw = json.loads(profile_path.read_text(encoding=\"utf-8\"))\n192:     except OSError as exc:\n193:         raise ProfileValidationError(f\"cannot read profiles: {exc}\") from exc\n194:     except json.JSONDecodeError as exc:\n195:         raise ProfileValidationError(f\"profiles are not valid JSON: {exc}\") from exc\n196: \n197:     if not isinstance(raw, dict):\n198:         raise ProfileValidationError(\"profiles document must be a JSON object\")\n199:     if set(raw) != {\"version\", \"content_hash\", \"roles\"}:\n200:         raise ProfileValidationError(\n201:             \"profiles document must contain exactly version, content_hash, roles\"\n202:         )\n203: \n204:     version = raw[\"version\"]\n205:     content_hash = raw[\"content_hash\"]\n206:     if type(version) is not int or version < 1:\n207:         raise ProfileValidationError(\"profile version must be a positive integer\")\n208:     if (\n209:         not isinstance(content_hash, str)\n210:         or len(content_hash) != 64\n211:         or any(char not in string.hexdigits for char in content_hash)\n212:     ):\n213:         raise ProfileValidationError(\"profile content_hash must be 64 hex characters\")\n214: \n215:     document = ProfileDocument(\n216:         version=version,\n217:         roles=MappingProxyType(_normalise_roles(raw[\"roles\"])),\n218:         content_hash=content_hash,\n219:     )\n220:     _validate_structure(document)\n221:     document.validate_integrity()\n222:     return document\n223: \n224: \n225: def validate_profiles(\n226:     document: ProfileDocument,\n227:     registry: CapabilityRegistry,\n228:     *,\n229:     at: float | None = None,\n230: ) -> dict[str, tuple[str, ...]]:\n231:     \"\"\"Re-validate integrity, bounds, and read-only local registry membership.\n232: \n233:     Raises ``ProfileValidationError``. The gateway calls this on every request\n234:     so a stale, reclassified, or unknown profile entry denies the request.\n235:     \"\"\"\n236: \n237:     if not isinstance(document, ProfileDocument):\n238:         raise ProfileValidationError(\"profiles must be a ProfileDocument\")\n239:     document.validate_integrity()\n240:     _validate_structure(document)\n241: \n242:     validated: dict[str, tuple[str, ...]] = {}\n243:     for role in EXPECTED_ROLES:\n244:         capability_ids = document.roles[role]\n245:         for capability_id in capability_ids:\n246:             capability = registry.get(capability_id)\n247:             if capability is None:\n248:                 raise ProfileValidationError(\n249:                     f\"profile {role!r} references unknown capability {capability_id!r}\"\n250:                 )\n251:             if capability.classification is not CapabilityClass.READ_ONLY:\n252:                 raise ProfileValidationError(\n253:                     f\"profile {role!r} capability {capability_id!r} is reclassified \"\n254:                     f\"as {capability.classification!r}\"\n255:                 )\n256:             if capability.egress is not EgressPolicy.LOCAL_ONLY:\n257:                 raise ProfileValidationError(\n258:                     f\"profile {role!r} capability {capability_id!r} is not local-only\"\n259:                 )\n260:             if not registry.is_fresh(capability, at=at):\n261:                 raise ProfileValidationError(\n262:                     f\"profile {role!r} capability {capability_id!r} is stale\"\n263:                 )\n264:         validated[role] = tuple(capability_ids)\n265:     return validated"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499491529,
+            "ran": 1796499492066,
+            "completed": 1796499492080
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-8177bf53c2402600",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\profiles.json"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\profiles.json, lines 1-62\n1: {\r\n2:   \"version\": 1,\r\n3:   \"content_hash\": \"4c60b8222ca0686011f430c4b35286508c2bd5cf59328b39badea3ecc2b60e58\",\r\n4:   \"roles\": {\r\n5:     \"orchestrator\": [\r\n6:       \"tool.search_missions\",\r\n7:       \"tool.search_text\",\r\n8:       \"tool.read_file\",\r\n9:       \"tool.list_directory\",\r\n10:       \"tool.git_status\"\r\n11:     ],\r\n12:     \"researcher\": [\r\n13:       \"tool.search_text\",\r\n14:       \"tool.read_docs\",\r\n15:       \"tool.read_file\",\r\n16:       \"tool.list_directory\"\r\n17:     ],\r\n18:     \"architect\": [\r\n19:       \"tool.read_docs\",\r\n20:       \"tool.inspect_ast\",\r\n21:       \"tool.search_symbols\",\r\n22:       \"tool.read_manifest\"\r\n23:     ],\r\n24:     \"implementer\": [\r\n25:       \"tool.read_file\",\r\n26:       \"tool.search_text\",\r\n27:       \"tool.git_diff\",\r\n28:       \"tool.ruff_check\",\r\n29:       \"tool.lint_check\"\r\n30:     ],\r\n31:     \"tester\": [\r\n32:       \"tool.coverage_report\",\r\n33:       \"tool.read_file\",\r\n34:       \"tool.search_text\",\r\n35:       \"tool.type_check\"\r\n36:     ],\r\n37:     \"repairer\": [\r\n38:       \"tool.read_file\",\r\n39:       \"tool.git_diff\",\r\n40:       \"tool.search_text\",\r\n41:       \"tool.read_manifest\"\r\n42:     ],\r\n43:     \"reviewer\": [\r\n44:       \"tool.git_diff\",\r\n45:       \"tool.read_file\",\r\n46:       \"tool.search_text\",\r\n47:       \"tool.review_findings\"\r\n48:     ],\r\n49:     \"security-reviewer\": [\r\n50:       \"tool.security_scan\",\r\n51:       \"tool.inspect_profile\",\r\n52:       \"tool.read_manifest\",\r\n53:       \"tool.git_diff\"\r\n54:     ],\r\n55:     \"evidence-recorder\": [\r\n56:       \"tool.evidence_lookup\",\r\n57:       \"tool.hash_file\",\r\n58:       \"tool.read_file\",\r\n59:       \"tool.mission_status\"\r\n60:     ]\r\n61:   }\r\n62: }\r"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499491666,
+            "ran": 1796499492069,
+            "completed": 1796499492082
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 3981,
+        "output": 68,
+        "reasoning": 0,
+        "cache": {
+          "read": 22848,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6cd09001weQJRGhF1Lcxen",
+      "time": {
+        "created": 1796499492110,
+        "firstToken": 1796499492963,
+        "streamed": 1796499493462,
+        "completed": 1796499493475
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-9803497b7837d48b",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\models.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\models.py, lines 1-116\n1: \"\"\"Core data models for the read-only tool-desk gateway.\n2: \n3: The gateway is deliberately standalone: it does not create a parallel\n4: authorization system and it does not call any live backend by itself.\n5: \"\"\"\n6: \n7: from __future__ import annotations\n8: \n9: import uuid\n10: from dataclasses import dataclass\n11: from enum import Enum\n12: from typing import Any, Mapping\n13: \n14: \n15: class CapabilityClass(str, Enum):\n16:     \"\"\"Classification axis. Only ``READ_ONLY`` is ever callable.\"\"\"\n17: \n18:     READ_ONLY = \"read_only\"\n19:     STATE_MUTATING_LOCAL = \"state_mutating_local\"\n20:     EXTERNAL_EFFECT = \"external_effect\"\n21:     AGENTIC = \"agentic\"\n22:     STREAMING = \"streaming\"\n23:     UNKNOWN = \"unknown\"\n24: \n25: \n26: class EgressPolicy(str, Enum):\n27:     \"\"\"Second policy axis: does exercising the capability stay local?\n28: \n29:     A read-only capability that is allowed to egress is still denied. Missing\n30:     egress classification is also denied (fail closed).\n31:     \"\"\"\n32: \n33:     LOCAL_ONLY = \"local_only\"\n34:     EGRESS_ALLOWED = \"egress_allowed\"\n35: \n36: \n37: class Decision(str, Enum):\n38:     ALLOW = \"allow\"\n39:     DENY = \"deny\"\n40: \n41: \n42: @dataclass(frozen=True)\n43: class Capability:\n44:     \"\"\"A registered capability.\n45: \n46:     ``classification`` and ``egress`` default to ``None`` on purpose: a\n47:     capability that was never classified is not callable.\n48:     \"\"\"\n49: \n50:     id: str\n51:     name: str\n52:     description: str = \"\"\n53:     classification: CapabilityClass | None = None\n54:     egress: EgressPolicy | None = None\n55:     tags: tuple[str, ...] = ()\n56:     registered_at: float | None = None\n57: \n58:     def public_dict(self) -> dict[str, Any]:\n59:         \"\"\"Metadata safe to expose for a callable capability.\"\"\"\n60: \n61:         return {\n62:             \"id\": self.id,\n63:             \"name\": self.name,\n64:             \"description\": self.description,\n65:             \"classification\": (\n66:                 self.classification.value if self.classification is not None else None\n67:             ),\n68:             \"egress\": self.egress.value if self.egress is not None else None,\n69:             \"tags\": list(self.tags),\n70:         }\n71: \n72: \n73: @dataclass(frozen=True)\n74: class Identity:\n75:     \"\"\"An authenticated identity produced only by a trusted identity provider.\"\"\"\n76: \n77:     agent_id: str\n78:     role: str | None = None\n79: \n80:     def __post_init__(self) -> None:\n81:         if not isinstance(self.agent_id, str) or not self.agent_id.strip():\n82:             raise ValueError(\"identity requires a non-empty agent_id\")\n83: \n84: \n85: @dataclass(frozen=True)\n86: class ExecutionRequest:\n87:     \"\"\"Internal request handed to an execution facade after audit succeeds.\"\"\"\n88: \n89:     identity: Identity\n90:     capability: Capability\n91:     arguments: Mapping[str, Any]\n92:     correlation_id: str\n93:     audit_record_hash: str\n94: \n95: \n96: @dataclass(frozen=True)\n97: class GatewayResponse:\n98:     \"\"\"Deterministic result of one public tool call.\"\"\"\n99: \n100:     ok: bool\n101:     decision: Decision\n102:     tool: str\n103:     correlation_id: str\n104:     capability_id: str | None = None\n105:     identity: str | None = None\n106:     classification: CapabilityClass | None = None\n107:     data: Any = None\n108:     error: str | None = None\n109:     reason: str | None = None\n110:     audit_record_hash: str | None = None\n111: \n112: \n113: def new_correlation_id() -> str:\n114:     \"\"\"Return an unguessable execution correlation id.\"\"\"\n115: \n116:     return uuid.uuid4().hex"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499492965,
+            "ran": 1796499493458,
+            "completed": 1796499493471
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-ac666cfe196ab4e9",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-horseshoe-tool-gateway\\EVIDENCE.md"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-horseshoe-tool-gateway\\EVIDENCE.md, lines 1-250\n1: # Horseshoe Tool Gateway ΓÇö Final Evidence Packet (draft; review/commit pending)\n2: \n3: **Status:** Implementation and independent test verification complete. Reviewer,\n4: security-reviewer, and local commit are **PENDING** at the time this draft was\n5: written. Do not read this as a final approval or production-enforcement claim.\n6: \n7: ## 1. Controlling documents\n8: \n9: | Document | Bytes | Lines | SHA-256 |\n10: |---|---:|---:|---|\n11: | `MISSION.md` | 6502 | 116 | `C1554415AF11D372594BDA4F20C45C10CF4F9884C7EDC33EBC91C7B68D60F9F4` |\n12: | `ADDENDUM-01.md` | 5779 | 150 | `2E5B65C8984FD319FC9B7356C2196AE8BF328CF428E72BFA14B8F6943397E5A5` |\n13: | `PANEL-PACKET.md` | 3295 | ΓÇö | `FF7DE216F380D98796CCF8E7E2E29779C0256BA66E11FCCBE9DA6D81CD6A2465` |\n14: | `RESEARCH.md` | 6288 | ΓÇö | `B4D3216EB779D343355E45354234F838E4A731C1B791442D448E79A377D450E5` |\n15: \n16: The addendum is preserved byte-for-byte at the owner-verified hash. The mission is\n17: standalone; it is not a recovery of a historical document.\n18: \n19: ## 2. Implementation\n20: \n21: `tools/tool_desk_gateway/` (library only):\n22: \n23: - `models.py`, `registry.py`, `identity.py`, `audit.py`, `facade.py`, `profiles.py`,\n24:   `profiles.json`, `gateway.py`, `__init__.py`.\n25: - `tests/test_tool_desk_gateway.py`: 47 hermetic tests.\n26: - `missions/.../IMPLEMENTATION.md`: API, policy, audit, hashes, known gaps.\n27: \n28: Public surface (no identity/role/profile argument):\n29: \n30: ```python\n31: search_capabilities(query, limit)\n32: describe_capability(capability_id)\n33: call_readonly_capability(capability_id, arguments)\n34: ```\n35: \n36: Identity comes only from the out-of-band `context_provider` ΓåÆ injected\n37: `IdentityProvider`. Production default is `UnavailableIdentityProvider` (always denies).\n38: Discovery and execution are bound to the authenticated role's validated profile.\n39: \n40: Two-axis policy: only `READ_ONLY` **and** `LOCAL_ONLY`, explicitly classified, fresh,\n41: and inside the profile is callable. Missing/unknown classification, stale registration,\n42: egress-allowed, mutating, external-effect, agentic, streaming, out-of-profile, and\n43: unknown capabilities deny. The `/capabilities` heuristic that defaults unknown tools to\n44: read-only is **not** used.\n45: \n46: Audit: independent JSONL store; canonical SHA-256 record hashes + `prev_hash` chain;\n47: fsync; read-back; semantic field comparison; unique correlation IDs. The store is\n48: verified before the execution facade is called. Write/partial/tamper/duplicate failures\n49: deny with no facade call. Denials never call the facade.\n50: \n51: Profiles: nine roles, 3ΓÇô5 exact operation ids each (within the required 3ΓÇô10), version\n52: and content hash, exact-id/no-glob validation, read-only/local-only membership\n53: re-validation on every request, reclassification/stale/unknown rejection.\n54: \n55: ## 3. Test evidence\n56: \n57: Implementer run:\n58: \n59: ```text\n60: .\\.venv\\Scripts\\python.exe -m pytest tests/test_tool_desk_gateway.py -q -p no:cacheprovider\n61: 47 passed, 3 warnings   (exit 0)\n62: \n63: .\\.venv\\Scripts\\python.exe -m ruff check tools/tool_desk_gateway tests/test_tool_desk_gateway.py --select E9,F\n64: All checks passed!      (exit 0)\n65: ```\n66: \n67: Independent orchestrator reproduction: **47 passed**, ruff exit 0 (same commands,\n68: 2026-12-05). Independent tester: **47 passed** direct and 47 passed via the bounded\n69: runner; path-limited status is three untracked paths; no edits/staging/commit.\n70: \n71: Red-before-green evidence (recorded by implementer; historical, not independently\n72: re-run because the package now exists): collection failed with\n73: `ModuleNotFoundError: No module named 'tools.tool_desk_gateway'`; a controlled bypass of\n74: audit read-back produced `1 passed, 9 failed, 37 deselected`, then the bypass was removed\n75: and the full suite returned 47 passed. Label: **SUPPORTED (recorded)**, not re-run by\n76: the tester.\n77: \n78: Artifact hashes are in `IMPLEMENTATION.md:109-122` (package files + test file).\n79: \n80: ## 4. Panel / Qwen evidence\n81: \n82: Four-model Go panel exact served identities (session export verified):\n83: \n84: | Member | Session | Served |\n85: |---|---|---|\n86: | GLM | `ses_db874965fffebyj8ZLtAIP6bgI` | `opencode-go/glm-5.3-flash` |\n87: | MiniMax | `ses_db8749659ffelmAcmbWbNOuEeT` | `opencode-go/minimax-m3.1-flash` |\n88: | MiMo | `ses_db874964fffeHTSQ2B8V6m45jo` | `opencode-go/mimo-v2.6-flash` |\n89: | Qwen | `ses_db8749626ffeHtHXpXILWCTE2i` | `opencode-go/qwen3.8-flash` |\n90: \n91: Local Qwen first attempt: `ses_db8752590ffe2ODlDWlz1TBFDH` served `llamacpp/robs4b`\n92: (local endpoint `/v1/models` up). Panel opinions only; no implementation/commit\n93: authority. Panel hardening findings accepted: profile-scoped discovery, two-axis\n94: egress policy, semantic/tamper-evident audit, exact pinned profiles. Residual audit\n95: whole-file replacement/truncation, profile-hash unkeyed trust, and live identity are\n96: **NOT ESTABLISHED**, as documented in the implementation.\n97: \n98: ## 5. Operational research\n99: \n100: - Settled at 2026-12-05T13:51:26-05:00: `GET /tools` **201**; `GET /capabilities` **92**.\n101:   `/tools` = 22 built-in (8 base + 14 runtime) + 179 external MCP names. `/capabilities`\n102:   = 22 static + 5 local MCP + 11 skills + 38 API + 16 services. The two surfaces are\n103:   different registries; `/capabilities` omits the 179 external tools.\n104: - Early 22: `start-dev.ps1:558-594` polls `/tools` for `count > 22` and warns if external\n105:   MCP tools are not registered; the 22 is the genuine pre-MCP built-in surface. The live\n106:   log line `logs/backend.log:128898` (22 tools) is the Serena MCP server, not the\n107:   backend built-ins. The exact live startup transient was not captured; the backend was\n108:   already settled; mechanism **PROVEN**, live transient **NOT ESTABLISHED**.\n109: - Backend started 11:14:06 (PID 8660). `swarm_config.json` defines 11 MCP servers; the\n110:   backend log at 11:16 shows SQLite, Knowledge Graph, Context7, GitHub, Sequential\n111:   Thinking, Serena; OpenCode `mcp list` shows only `local-models`. Persisted per-server\n112:   registration timestamps are **NOT ESTABLISHED** beyond log lines.\n113: - `GET :8000/v1/models` unauthenticated ΓåÆ **401** (confirmed). Route\n114:   `swarm_os/api/routes.py:337` with `verify_readonly_scope`; auth middleware always on.\n115:   No in-repo caller targets `:8000/v1/models`; the prior Vite proxy/browser claim is not\n116:   confirmed by current frontend code. The 401 is intended default-deny/auth response;\n117:   the exact live caller is **NOT ESTABLISHED**. No backend route defect proven.\n118: - GitHub MCP: `swarm_config.json:30-41` launches `github-mcp-server.exe stdio` with no\n119:   `--read-only`/`--tools`; effective `readOnly=false`. Binary\n120:   `6D62C5969D8DDCDD717EFD61A536D37BF02E4606E199467AC9CB5B369A39AD03` supports\n121:   `--read-only`. Patch `patches/github-readonly.patch` prepared\n122:   (`D6F24F7B63E91E94F2EA3CA4DEFAAAE3AC1B5E1CBDFDD62C25AAE7E23A51BE65`); **not applied**.\n123:   No `.opencode` change.\n124: - Token/backend isolation: **NOT ESTABLISHED**. **PROCESS DEVIATION:** the live counts\n125:   used `tools/horseshoe_capabilities.py`, whose `_api_keys()` reads\n126:   `data/.swarm_api_token`; no contents were printed, but this violates Addendum 01's\n127:   no-token-read rule. The client is excluded from the commit and the live counts are\n128:   `REQUIRES OWNER REVIEW`; token remediation is a plan only (`REQUIRES OWNER ACTION`).\n129: \n130: ## 6. Identity / audit findings\n131: \n132: - **GOVERNANCE GAP ΓÇö TRUSTED AGENT IDENTITY NOT ESTABLISHED.** No per-agent trusted\n133:   identity source; `verify_agent_scope` returns a shared scope; the scoped route takes\n134:   `agent_id` from the URL and `runtime_v2/api/agent_service_v2.py:1010-1013` discards it\n135:   in `run_tool(tool_name, payload)`. The gateway's identity is audit metadata only;\n136:   downstream per-agent enforcement **NOT ESTABLISHED**. Tests use a static trusted-context\n137:   fixture; production default denies.\n138: - Existing `EventStore` is not a durable verified gate (`swarm_os/events/store.py:14-26`:\n139:   flush, no fsync, swallowed errors); the gateway's audit store is independent and\n140:   tested. Its documented boundary: in-file tamper/partial/duplicate detection; no\n141:   whole-file replacement/truncation anchor; single-writer assumption; unkeyed profile hash.\n142: - No evidence of live gateway enforcement, production MCP/API wiring, or real\n143:   capability classification. Profiles are a synthetic operation-id subset, not the real\n144:   201-tool surface; real classification is **NOT ESTABLISHED**.\n145: \n146: ## 7. Independent review and commit\n147: \n148: - Reviewer: **PENDING**.\n149: - Security-reviewer: **PENDING**.\n150: - Branch/commit: **PENDING**; no commit/push yet.\n151: \n152: ## 8. Owner actions / exact commands\n153: \n154: 1. Run the gateway tests:\n155:    ```powershell\n156:    .\\.venv\\Scripts\\python.exe -m pytest tests/test_tool_desk_gateway.py -q -p no:cacheprovider\n157:    .\\.venv\\Scripts\\python.exe -m ruff check tools/tool_desk_gateway tests/test_tool_desk_gateway.py --select E9,F\n158:    ```\n159: 2. Apply the GitHub read-only patch after review (protected config; no `.opencode`):\n160:    ```powershell\n161:    git apply --check missions\\2026-12-05-horseshoe-tool-gateway\\patches\\github-readonly.patch\n162:    git apply missions\\2026-12-05-horseshoe-tool-gateway\\patches\\github-readonly.patch\n163:    ```\n164: 3. Provide a trustworthy authenticated agent identity source and wire the gateway only\n165:    after that; until then production default denies. This is **REQUIRES OWNER ACTION**.\n166: 4. Implement and verify token isolation/backend access restrictions separately; do not\n167:    claim backend isolation.\n168: 5. Do not read/copy/move/modify the token file as part of this mission.\n169: \n170: **No claim of production enforcement, trusted identity, backend isolation, or live\n171: 201-tool coverage is made.**\n172: \n173: ## 9. Revision 2 - post-repair evidence (2026-12-05)\n174: \n175: This section supersedes the stale 47-test counts above; the earlier text is preserved as\n176: the original attempt, per the preservation rule.\n177: \n178: ### 9.1 Repairs applied after independent review\n179: \n180: - **S1/R1 (blocking, security + correctness):** the capability-id shape check was too\n181:   loose. Repair: exact reviewed operation-id allowlist in `profiles.py`\n182:   (`ALLOWED_OPERATION_IDS`), enforced per request; `tool.filesystem`-style aliases are\n183:   rejected even when registered read-only/local. Regression tests\n184:   `test_profile_rejects_shaped_tool_alias_not_in_allowlist` and\n185:   `test_allowed_operation_ids_exactly_match_profiles_file`.\n186: - **R2 (blocking, correctness):** audit verification previously trusted the store's own\n187:   return value. Repair: `AuditStore.append_and_verify` appends, fsyncs, re-reads the\n188:   persisted file from disk, re-verifies the full hash chain, and compares the seven\n189:   semantic fields before returning; the facade is invoked only after that verification.\n190: - **R3 (blocking, correctness):** one test did not prove the two-call path. Repair:\n191:   `test_correlation_ids_are_unique_and_chain_links` now uses an in-profile operation,\n192:   asserts both calls succeed, asserts exactly two facade calls, and checks chain linkage.\n193: - **R4 (non-blocking):** red-before-green claims were relabeled honestly rather than\n194:   overclaimed.\n195: \n196: ### 9.2 Reproduced commands (orchestrator, this revision)\n197: \n198: ```powershell\n199: .\\.venv\\Scripts\\python.exe -m pytest tests/test_tool_desk_gateway.py -q -p no:cacheprovider\n200: # 50 passed, 3 warnings in 4.55s ; PYTEST_EXIT=0\n201: \n202: .\\.venv\\Scripts\\python.exe -m pytest tests/test_panel_dispatch_contract.py tests/test_tool_desk_gateway.py -q -p no:cacheprovider\n203: # 67 passed, 3 warnings in 5.81s ; PYTEST_EXIT=0\n204: \n205: .\\.venv\\Scripts\\python.exe -m ruff check tools/panel_dispatch_contract.py tools/tool_desk_gateway tests/test_panel_dispatch_contract.py tests/test_tool_desk_gateway.py --select E9,F\n206: # All checks passed! ; RUFF_EXIT=0\n207: ```\n208: \n209: ### 9.3 Full-read panel re-review (owner-corrected: read the actual code)\n210: \n211: Three re-dispatched owner-pinned panelists read the mission, implementation, and tests\n212: directly (not a packet) and returned **PASS, blocking 0**:\n213: \n214: | Panelist | Route | Session | Verdict |\n215: |---|---|---|---|\n216: | MiniMax | `opencode-go/minimax-m3.1-flash` | `ses_db84cdda6ffeg4w1cbKEHsBq4w` | PASS, 0 blocking |\n217: | MiMo | `opencode-go/mimo-v2.6-flash` | `ses_db84cdda2ffe3NPycXmfsB29de` | PASS, 0 blocking |\n218: | Qwen | `opencode-go/qwen3.8-flash` | `ses_db84cdd9fffebQrmdYSIb3GI6H` | PASS, 0 blocking |\n219: | GLM | `opencode-go/glm-5.3-flash` | `ses_db8495c3effeA9sXe4tqcqqFL6` | pending re-dispatch; earlier full-read verdict not observed |\n220: \n221: The panel confirmed the S1/R1, R2, and R3 repairs at file:line and recorded non-blocking\n222: notes only: evidence stale counts (fixed by this revision), allow-row-written-but-not-\n223: executed on post-audit failure (fail-closed direction), best-effort denial auditing,\n224: documented tamper boundaries, and no mapping from synthetic `tool.<op>` ids to real\n225: backend tool names. The earlier four-member repair panel (packet-based) is recorded in\n226: `PANEL-REPAIR-PACKET.md`; packet-only opinions are advisory and are not the code-level\n227: verdict.\n228: \n229: ### 9.4 Panel full-read enforcement (owner directive)\n230: \n231: The full-read panel requirement is no longer a one-off instruction. It is codified in\n232: `AGENTS.md` section 3.7.7 and `skills/availability-first-panel/SKILL.md`, and enforced by\n233: `tools/panel_dispatch_contract.py` plus `tests/test_panel_dispatch_contract.py`:\n234: \n235: - exactly the four owner-pinned routes, unknown routes rejected (no substitution);\n236: - mandatory full-read mandate over named repo artifacts;\n237: - secret/credential/protected paths rejected;\n238: - packet-only prompts fail validation;\n239: - panelists get no write, shell, git, or authorization authority.\n240: \n241: ### 9.5 Fresh independent code review (post-repair)\n242: \n243: - Correctness reviewer: **IN FLIGHT** (`ses_db84dfbe1ffe8FOQpKfeCgiOOA`).\n244: - Security reviewer: **IN FLIGHT** (`ses_db84dfbe1ffd5M3pFxlRFdFBDd`).\n245: - Branch/commit: **PENDING** until both verdicts are in; no commit/push yet.\n246: \n247: Earlier reviewer and security-reviewer verdicts were not clean: security raised S1\n248: (blocking) and S2 (argument/output/path/base_url confinement, deferred as REQUIRES OWNER\n249: ACTION); correctness raised R1/R2/R3 (blocking) and R4. S1/R1, R2, R3 and R4 are repaired\n250: above. The fresh verdicts in this revision are the ones that authorize commit."
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499493107,
+            "ran": 1796499493461,
+            "completed": 1796499493473
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 4128,
+        "output": 77,
+        "reasoning": 0,
+        "cache": {
+          "read": 26112,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6d27c001OMw40gqvD2PG6j",
+      "time": {
+        "created": 1796499493506,
+        "firstToken": 1796499495696,
+        "streamed": 1796499495875,
+        "completed": 1796499495887
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-b4101270ae8106e8",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tests\\test_tool_desk_gateway.py",
+              "limit": 400
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tests\\test_tool_desk_gateway.py, lines 1-400\n1: \"\"\"Security tests for the standalone read-only tool-desk gateway.\n2: \n3: Hermetic: synthetic capabilities and profiles only. No backend token is read,\n4: no network is used, and no production store is written. Every denial asserts\n5: that the execution facade was never invoked.\n6: \n7: The gateway is a library, not an MCP/OpenCode wiring. These tests prove the\n8: library contract; they do NOT prove production identity, backend isolation, or\n9: enforcement outside the tested code.\n10: \"\"\"\n11: \n12: from __future__ import annotations\n13: \n14: import copy\n15: import hashlib\n16: import inspect\n17: import json\n18: from dataclasses import replace\n19: from datetime import datetime\n20: from pathlib import Path\n21: from types import MappingProxyType, SimpleNamespace\n22: \n23: import pytest\n24: \n25: from tools.tool_desk_gateway import (\n26:     ALLOWED_OPERATION_IDS,\n27:     AuditIntegrityError,\n28:     AuditRecord,\n29:     AuditVerificationError,\n30:     AuditWriteError,\n31:     BackendExecutionFacade,\n32:     Capability,\n33:     CapabilityClass,\n34:     CapabilityRegistry,\n35:     Decision,\n36:     EgressPolicy,\n37:     ExecutionRequest,\n38:     Identity,\n39:     JsonlAuditStore,\n40:     PROFILES_PATH,\n41:     ProfileDocument,\n42:     ProfileValidationError,\n43:     ToolDeskGateway,\n44:     UnavailableExecutionFacade,\n45:     UnavailableIdentityProvider,\n46:     compute_profile_hash,\n47:     compute_record_hash,\n48:     EXPECTED_ROLES,\n49:     load_profiles,\n50:     validate_profiles,\n51: )\n52: \n53: READ_ONLY_PROFILE_IDS = (\n54:     \"tool.coverage_report\",\n55:     \"tool.evidence_lookup\",\n56:     \"tool.git_diff\",\n57:     \"tool.git_log\",\n58:     \"tool.git_status\",\n59:     \"tool.hash_file\",\n60:     \"tool.inspect_ast\",\n61:     \"tool.inspect_profile\",\n62:     \"tool.list_directory\",\n63:     \"tool.lint_check\",\n64:     \"tool.mission_status\",\n65:     \"tool.read_docs\",\n66:     \"tool.read_file\",\n67:     \"tool.read_manifest\",\n68:     \"tool.review_findings\",\n69:     \"tool.ruff_check\",\n70:     \"tool.search_missions\",\n71:     \"tool.search_symbols\",\n72:     \"tool.search_text\",\n73:     \"tool.security_scan\",\n74:     \"tool.type_check\",\n75: )\n76: \n77: NON_CALLABLE = (\n78:     \"tool.mutate_state\",\n79:     \"tool.send_email\",\n80:     \"tool.launch_agent\",\n81:     \"tool.stream_events\",\n82:     \"tool.unknown_class\",\n83:     \"tool.unclassified\",\n84:     \"tool.egress_read\",\n85:     \"tool.egress_unclassified\",\n86:     \"tool.stale_read\",\n87: )\n88: \n89: \n90: class Clock:\n91:     \"\"\"Deterministic clock for registration TTL tests.\"\"\"\n92: \n93:     def __init__(self, now: float = 1_000_000.0) -> None:\n94:         self.now = now\n95: \n96:     def __call__(self) -> float:\n97:         return self.now\n98: \n99: \n100: class StaticTrustedIdentityProvider:\n101:     \"\"\"Test-only provider: only the exact opaque trusted context resolves.\n102: \n103:     A forged context (any other object) returns ``None``. This stands in for a\n104:     real out-of-band execution identity source; it is never production wiring.\n105:     \"\"\"\n106: \n107:     def __init__(self, trusted_context: object, identity: Identity) -> None:\n108:         self._trusted_context = trusted_context\n109:         self._identity = identity\n110: \n111:     def resolve(self, context: object | None) -> Identity | None:\n112:         if context is self._trusted_context:\n113:             return self._identity\n114:         return None\n115: \n116: \n117: class RecordingFacade:\n118:     \"\"\"Test facade that snapshots the audit file at the moment of execution.\n119: \n120:     When an audit store is supplied it also records whether the store had\n121:     already completed verification before ``execute`` was entered.\n122:     \"\"\"\n123: \n124:     def __init__(\n125:         self, audit_path: Path, audit_store: JsonlAuditStore | None = None\n126:     ) -> None:\n127:         self.audit_path = Path(audit_path)\n128:         self.audit_store = audit_store\n129:         self.calls: list[ExecutionRequest] = []\n130:         self.audit_at_execution: list[list[str]] = []\n131:         self.verified_at_execution: list[bool] = []\n132: \n133:     def execute(self, request: ExecutionRequest) -> dict[str, object]:\n134:         if self.audit_path.exists():\n135:             lines = self.audit_path.read_text(encoding=\"utf-8\").splitlines()\n136:         else:\n137:             lines = []\n138:         self.audit_at_execution.append(lines)\n139:         if self.audit_store is not None:\n140:             self.verified_at_execution.append(\n141:                 request.correlation_id in self.audit_store.verified_correlation_ids\n142:             )\n143:         self.calls.append(request)\n144:         return {\n145:             \"capability\": request.capability.id,\n146:             \"arguments\": dict(request.arguments),\n147:         }\n148: \n149: \n150: class FailingAuditStore(JsonlAuditStore):\n151:     \"\"\"Audit store whose durable append raises.\"\"\"\n152: \n153:     def _append_line(self, line: str) -> None:\n154:         raise AuditWriteError(\"simulated durable-write failure\")\n155: \n156: \n157: class PartialWriteAuditStore(JsonlAuditStore):\n158:     \"\"\"Audit store that leaves a truncated row on disk.\"\"\"\n159: \n160:     def _append_line(self, line: str) -> None:\n161:         super()._append_line(line)\n162:         text = self.path.read_text(encoding=\"utf-8\")\n163:         self.path.write_text(text[: max(1, len(text) // 2)], encoding=\"utf-8\")\n164: \n165: \n166: def _rewrite_last_row(path: Path, mutate) -> None:\n167:     lines = path.read_text(encoding=\"utf-8\").splitlines()\n168:     payload = json.loads(lines[-1])\n169:     mutate(payload)\n170:     lines[-1] = json.dumps(\n171:         payload, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False\n172:     )\n173:     path.write_text(\"\\n\".join(lines) + \"\\n\", encoding=\"utf-8\")\n174: \n175: \n176: class AppendTamperingAuditStore(JsonlAuditStore):\n177:     \"\"\"Mutates the last row after append without recomputing its hash.\"\"\"\n178: \n179:     def _append_line(self, line: str) -> None:\n180:         super()._append_line(line)\n181:         _rewrite_last_row(\n182:             self.path, lambda payload: payload.__setitem__(\"decision\", \"tampered\")\n183:         )\n184: \n185: \n186: class SemanticTamperAuditStore(JsonlAuditStore):\n187:     \"\"\"Mutates one semantic field and recomputes the row hash.\n188: \n189:     The chain hash is internally consistent, so only a semantic comparison\n190:     against the intended record can catch this tampering.\n191:     \"\"\"\n192: \n193:     FIELDS = (\n194:         \"identity\",\n195:         \"capability_id\",\n196:         \"classification\",\n197:         \"decision\",\n198:         \"timestamp\",\n199:         \"correlation_id\",\n200:     )\n201: \n202:     def __init__(self, path: Path, field: str) -> None:\n203:         super().__init__(path)\n204:         self.field = field\n205: \n206:     def _append_line(self, line: str) -> None:\n207:         super()._append_line(line)\n208: \n209:         def mutate(payload: dict[str, object]) -> None:\n210:             payload[self.field] = \"tampered\"\n211:             body = {k: v for k, v in payload.items() if k != \"record_hash\"}\n212:             payload[\"record_hash\"] = compute_record_hash(body)\n213: \n214:         _rewrite_last_row(self.path, mutate)\n215: \n216: \n217: class DuplicateCorrelationAuditStore(JsonlAuditStore):\n218:     \"\"\"Forces every record to reuse one correlation id.\"\"\"\n219: \n220:     def append_and_verify(self, record: AuditRecord) -> str:\n221:         forced = replace(record, correlation_id=\"fixed-correlation\")\n222:         return super().append_and_verify(forced)\n223: \n224: \n225: def _capability(\n226:     capability_id: str,\n227:     classification: CapabilityClass | None,\n228:     *,\n229:     egress: EgressPolicy | None = EgressPolicy.LOCAL_ONLY,\n230:     registered_at: float | None = None,\n231: ) -> Capability:\n232:     return Capability(\n233:         id=capability_id,\n234:         name=capability_id.split(\".\")[-1],\n235:         description=f\"Synthetic capability {capability_id}\",\n236:         classification=classification,\n237:         egress=egress,\n238:         tags=(\"test\",),\n239:         registered_at=registered_at,\n240:     )\n241: \n242: \n243: def _registry(clock: Clock, *, ttl_seconds: float = 60.0) -> CapabilityRegistry:\n244:     registry = CapabilityRegistry(ttl_seconds=ttl_seconds, clock=clock)\n245:     for capability_id in READ_ONLY_PROFILE_IDS:\n246:         registry.register(_capability(capability_id, CapabilityClass.READ_ONLY))\n247:     registry.register(\n248:         _capability(\"tool.mutate_state\", CapabilityClass.STATE_MUTATING_LOCAL)\n249:     )\n250:     registry.register(\n251:         _capability(\n252:             \"tool.send_email\",\n253:             CapabilityClass.EXTERNAL_EFFECT,\n254:             egress=EgressPolicy.EGRESS_ALLOWED,\n255:         )\n256:     )\n257:     registry.register(_capability(\"tool.launch_agent\", CapabilityClass.AGENTIC))\n258:     registry.register(_capability(\"tool.stream_events\", CapabilityClass.STREAMING))\n259:     registry.register(_capability(\"tool.unknown_class\", CapabilityClass.UNKNOWN))\n260:     registry.register(_capability(\"tool.unclassified\", None))\n261:     registry.register(\n262:         _capability(\"tool.egress_read\", CapabilityClass.READ_ONLY, egress=EgressPolicy.EGRESS_ALLOWED)\n263:     )\n264:     registry.register(\n265:         _capability(\"tool.egress_unclassified\", CapabilityClass.READ_ONLY, egress=None)\n266:     )\n267:     registry.register(\n268:         _capability(\n269:             \"tool.stale_read\",\n270:             CapabilityClass.READ_ONLY,\n271:             registered_at=clock() - (ttl_seconds * 2.0),\n272:         )\n273:     )\n274:     return registry\n275: \n276: \n277: def build_gateway(\n278:     tmp_path: Path,\n279:     *,\n280:     context_provider=None,\n281:     identity_provider=None,\n282:     identity: Identity | None = None,\n283:     registry: CapabilityRegistry | None = None,\n284:     audit_store: JsonlAuditStore | None = None,\n285:     facade=None,\n286:     profiles: ProfileDocument | None = None,\n287: ) -> SimpleNamespace:\n288:     clock = Clock()\n289:     registry = registry or _registry(clock)\n290:     audit_path = tmp_path / \"audit.jsonl\"\n291:     audit_store = audit_store or JsonlAuditStore(audit_path)\n292:     facade = (\n293:         facade\n294:         if facade is not None\n295:         else RecordingFacade(audit_path, audit_store=audit_store)\n296:     )\n297:     trusted_context = object()\n298:     identity = identity or Identity(agent_id=\"agent-1\", role=\"tester\")\n299:     identity_provider = identity_provider or StaticTrustedIdentityProvider(\n300:         trusted_context, identity\n301:     )\n302:     context_provider = (\n303:         context_provider if context_provider is not None else (lambda: trusted_context)\n304:     )\n305: \n306:     gateway = ToolDeskGateway(\n307:         registry=registry,\n308:         context_provider=context_provider,\n309:         identity_provider=identity_provider,\n310:         audit_store=audit_store,\n311:         execution_facade=facade,\n312:         profiles=profiles,\n313:     )\n314:     return SimpleNamespace(\n315:         gateway=gateway,\n316:         registry=registry,\n317:         facade=facade,\n318:         audit_store=audit_store,\n319:         audit_path=audit_path,\n320:         trusted_context=trusted_context,\n321:         clock=clock,\n322:     )\n323: \n324: \n325: def _stored_records(audit_path: Path) -> list[dict[str, object]]:\n326:     if not audit_path.exists():\n327:         return []\n328:     return [\n329:         json.loads(line)\n330:         for line in audit_path.read_text(encoding=\"utf-8\").splitlines()\n331:         if line\n332:     ]\n333: \n334: \n335: def _roles_as_lists(document: ProfileDocument) -> dict[str, list[str]]:\n336:     return {role: list(ids) for role, ids in document.roles.items()}\n337: \n338: \n339: # ---------------------------------------------------------------------------\n340: # Public surface: exactly three tools, no identity/role argument\n341: # ---------------------------------------------------------------------------\n342: \n343: \n344: def test_public_surface_has_three_tools_and_no_identity_or_role_parameter(tmp_path):\n345:     harness = build_gateway(tmp_path)\n346: \n347:     assert list(inspect.signature(harness.gateway.search_capabilities).parameters) == [\n348:         \"query\",\n349:         \"limit\",\n350:     ]\n351:     assert list(inspect.signature(harness.gateway.describe_capability).parameters) == [\n352:         \"capability_id\"\n353:     ]\n354:     assert list(\n355:         inspect.signature(harness.gateway.call_readonly_capability).parameters\n356:     ) == [\"capability_id\", \"arguments\"]\n357: \n358:     with pytest.raises(TypeError):\n359:         harness.gateway.call_readonly_capability(\n360:             \"tool.read_file\", {}, identity=\"forged-agent\"\n361:         )\n362:     with pytest.raises(TypeError):\n363:         harness.gateway.search_capabilities(\"read\", 5, role=\"security-reviewer\")\n364:     assert harness.facade.calls == []\n365: \n366: \n367: # ---------------------------------------------------------------------------\n368: # Positive path: audit is durable, chained, and verified BEFORE execution\n369: # ---------------------------------------------------------------------------\n370: \n371: \n372: def test_positive_read_only_call_audits_before_execution(tmp_path):\n373:     harness = build_gateway(tmp_path)\n374: \n375:     response = harness.gateway.call_readonly_capability(\n376:         \"tool.read_file\", {\"path\": \"README.md\"}\n377:     )\n378: \n379:     assert response.ok is True\n380:     assert response.decision is Decision.ALLOW\n381:     assert response.reason is None\n382:     assert response.capability_id == \"tool.read_file\"\n383:     assert response.classification is CapabilityClass.READ_ONLY\n384:     assert response.identity == \"agent-1\"\n385:     assert len(harness.facade.calls) == 1\n386: \n387:     request = harness.facade.calls[0]\n388:     assert request.identity.agent_id == \"agent-1\"\n389:     assert request.capability.id == \"tool.read_file\"\n390:     assert dict(request.arguments) == {\"path\": \"README.md\"}\n391:     assert request.correlation_id == response.correlation_id\n392: \n393:     # Ordering: the facade saw the row AND the store had already verified it.\n394:     lines_at_execution = harness.facade.audit_at_execution[0]\n395:     assert lines_at_execution, \"facade ran before any audit record was persisted\"\n396:     assert harness.facade.verified_at_execution == [True], (\n397:         \"facade was invoked before audit verification completed\"\n398:     )\n399:     at_execution = json.loads(lines_at_execution[-1])\n400:     assert at_execution[\"correlation_id\"] == response.correlation_id\n[Output truncated. Continue reading with offset: 401]"
+              }
+            ],
+            "metadata": {
+              "truncated": true
+            }
+          },
+          "time": {
+            "created": 1796499495697,
+            "ran": 1796499495873,
+            "completed": 1796499495883
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 6409,
+        "output": 40,
+        "reasoning": 0,
+        "cache": {
+          "read": 29376,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6dbed001tMMvXMZmWG2S5M",
+      "time": {
+        "created": 1796499495921,
+        "firstToken": 1796499497870,
+        "streamed": 1796499498195,
+        "completed": 1796499498222
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-b6749a8721e26c75",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tests\\test_tool_desk_gateway.py",
+              "offset": 401,
+              "limit": 500
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tests\\test_tool_desk_gateway.py, lines 401-900\n401:     assert at_execution[\"identity\"] == \"agent-1\"\n402:     assert at_execution[\"capability_id\"] == \"tool.read_file\"\n403:     assert at_execution[\"classification\"] == \"read_only\"\n404:     assert at_execution[\"decision\"] == \"allow\"\n405:     assert at_execution[\"record_hash\"] == request.audit_record_hash\n406:     assert request.audit_record_hash == response.audit_record_hash\n407:     assert at_execution[\"prev_hash\"] == \"\"\n408: \n409:     stored = _stored_records(harness.audit_path)\n410:     assert len(stored) == 1\n411:     record = stored[0]\n412:     required = {\n413:         \"identity\",\n414:         \"capability_id\",\n415:         \"classification\",\n416:         \"decision\",\n417:         \"timestamp\",\n418:         \"correlation_id\",\n419:         \"record_hash\",\n420:         \"prev_hash\",\n421:     }\n422:     assert required <= set(record)\n423: \n424:     # Independently recompute the record hash.\n425:     body = {key: value for key, value in record.items() if key != \"record_hash\"}\n426:     canonical = json.dumps(\n427:         body, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False\n428:     ).encode(\"utf-8\")\n429:     assert record[\"record_hash\"] == hashlib.sha256(canonical).hexdigest()\n430: \n431:     timestamp = datetime.fromisoformat(str(record[\"timestamp\"]))\n432:     assert timestamp.tzinfo is not None\n433: \n434: \n435: def test_correlation_ids_are_unique_and_chain_links(tmp_path):\n436:     harness = build_gateway(tmp_path)\n437:     first = harness.gateway.call_readonly_capability(\"tool.read_file\", {})\n438:     second = harness.gateway.call_readonly_capability(\"tool.search_text\", {})\n439: \n440:     assert first.ok is True\n441:     assert second.ok is True\n442:     assert len(harness.facade.calls) == 2\n443:     assert first.correlation_id != second.correlation_id\n444:     records = _stored_records(harness.audit_path)\n445:     assert [r[\"correlation_id\"] for r in records] == [\n446:         first.correlation_id,\n447:         second.correlation_id,\n448:     ]\n449:     assert records[0][\"prev_hash\"] == \"\"\n450:     assert records[1][\"prev_hash\"] == records[0][\"record_hash\"]\n451: \n452: \n453: # ---------------------------------------------------------------------------\n454: # Identity: trusted out-of-band context only\n455: # ---------------------------------------------------------------------------\n456: \n457: \n458: def test_missing_identity_is_denied_and_never_executes(tmp_path):\n459:     harness = build_gateway(tmp_path, identity_provider=UnavailableIdentityProvider())\n460: \n461:     response = harness.gateway.call_readonly_capability(\"tool.read_file\", {})\n462: \n463:     assert response.ok is False\n464:     assert response.decision is Decision.DENY\n465:     assert response.reason == \"missing_trusted_identity\"\n466:     assert harness.facade.calls == []\n467:     assert harness.gateway.search_capabilities(\"read\", 5).ok is False\n468:     assert harness.gateway.describe_capability(\"tool.read_file\").ok is False\n469:     assert harness.facade.calls == []\n470: \n471: \n472: def test_forged_context_is_denied_and_never_executes(tmp_path):\n473:     harness = build_gateway(tmp_path, context_provider=lambda: object())\n474: \n475:     response = harness.gateway.call_readonly_capability(\"tool.read_file\", {})\n476: \n477:     assert response.ok is False\n478:     assert response.decision is Decision.DENY\n479:     assert response.reason == \"missing_trusted_identity\"\n480:     assert harness.facade.calls == []\n481:     # A denial is itself audited when the audit store is healthy.\n482:     assert _stored_records(harness.audit_path)[-1][\"decision\"] == \"deny\"\n483: \n484: \n485: # ---------------------------------------------------------------------------\n486: # Two-axis policy: READ_ONLY + local-only, classified, fresh\n487: # ---------------------------------------------------------------------------\n488: \n489: \n490: @pytest.mark.parametrize(\n491:     \"capability_id\",\n492:     [\n493:         \"tool.mutate_state\",  # STATE_MUTATING_LOCAL\n494:         \"tool.send_email\",  # EXTERNAL_EFFECT (egress allowed)\n495:         \"tool.launch_agent\",  # AGENTIC\n496:         \"tool.stream_events\",  # STREAMING\n497:     ],\n498: )\n499: def test_mutating_external_agentic_streaming_absolutely_denied(\n500:     tmp_path, capability_id\n501: ):\n502:     harness = build_gateway(tmp_path)\n503: \n504:     response = harness.gateway.call_readonly_capability(capability_id, {})\n505: \n506:     assert response.ok is False\n507:     assert response.decision is Decision.DENY\n508:     assert response.reason == \"classification_not_read_only\"\n509:     assert harness.facade.calls == []\n510: \n511: \n512: @pytest.mark.parametrize(\n513:     (\"capability_id\", \"reason\"),\n514:     [\n515:         (\"tool.egress_read\", \"egress_not_local_only\"),\n516:         (\"tool.egress_unclassified\", \"missing_egress_classification\"),\n517:     ],\n518: )\n519: def test_egress_capabilities_denied_even_when_read_only(\n520:     tmp_path, capability_id, reason\n521: ):\n522:     harness = build_gateway(tmp_path)\n523: \n524:     response = harness.gateway.call_readonly_capability(capability_id, {})\n525: \n526:     assert response.ok is False\n527:     assert response.decision is Decision.DENY\n528:     assert response.reason == reason\n529:     assert harness.facade.calls == []\n530: \n531: \n532: def test_unknown_classification_is_denied(tmp_path):\n533:     harness = build_gateway(tmp_path)\n534:     response = harness.gateway.call_readonly_capability(\"tool.unknown_class\", {})\n535:     assert response.ok is False\n536:     assert response.reason == \"unknown_classification\"\n537:     assert harness.facade.calls == []\n538: \n539: \n540: def test_missing_classification_is_denied(tmp_path):\n541:     harness = build_gateway(tmp_path)\n542:     response = harness.gateway.call_readonly_capability(\"tool.unclassified\", {})\n543:     assert response.ok is False\n544:     assert response.reason == \"missing_classification\"\n545:     assert harness.facade.calls == []\n546: \n547: \n548: def test_unclassified_capability_is_not_defaulted_to_read_only(tmp_path):\n549:     \"\"\"The gateway must not inherit the ``/capabilities`` read-only default.\n550: \n551:     ``swarm_os/api/capabilities.py`` defaults unknown tool names to READ_ONLY.\n552:     A capability registered here with no explicit classification (and a\n553:     read-looking name/description) must still be denied.\n554:     \"\"\"\n555: \n556:     harness = build_gateway(tmp_path)\n557:     harness.registry.register(\n558:         Capability(\n559:             id=\"tool.filesystem_like\",\n560:             name=\"filesystem\",\n561:             description=\"read a file from disk\",\n562:             classification=None,\n563:             egress=EgressPolicy.LOCAL_ONLY,\n564:         )\n565:     )\n566: \n567:     response = harness.gateway.call_readonly_capability(\"tool.filesystem_like\", {})\n568: \n569:     assert response.ok is False\n570:     assert response.reason == \"missing_classification\"\n571:     assert harness.facade.calls == []\n572:     assert all(\n573:         item[\"id\"] != \"tool.filesystem_like\"\n574:         for item in harness.gateway.search_capabilities(\"\", 100).data\n575:     )\n576: \n577: \n578: def test_stale_registration_is_denied(tmp_path):\n579:     harness = build_gateway(tmp_path)\n580:     response = harness.gateway.call_readonly_capability(\"tool.stale_read\", {})\n581:     assert response.ok is False\n582:     assert response.reason == \"stale_registration\"\n583:     assert harness.facade.calls == []\n584: \n585: \n586: def test_unknown_capability_is_denied(tmp_path):\n587:     harness = build_gateway(tmp_path)\n588:     response = harness.gateway.call_readonly_capability(\"tool.does_not_exist\", {})\n589:     assert response.ok is False\n590:     assert response.reason == \"unknown_capability\"\n591:     assert harness.facade.calls == []\n592: \n593: \n594: # ---------------------------------------------------------------------------\n595: # Audit-before-execute: persistence, chain, uniqueness, semantics\n596: # ---------------------------------------------------------------------------\n597: \n598: \n599: def test_audit_write_failure_denies_without_facade(tmp_path):\n600:     harness = build_gateway(\n601:         tmp_path, audit_store=FailingAuditStore(tmp_path / \"audit.jsonl\")\n602:     )\n603: \n604:     response = harness.gateway.call_readonly_capability(\"tool.read_file\", {})\n605: \n606:     assert response.ok is False\n607:     assert response.decision is Decision.DENY\n608:     assert response.reason == \"audit_write_failed\"\n609:     assert response.audit_record_hash is None\n610:     assert harness.facade.calls == []\n611: \n612: \n613: def test_partial_audit_write_denies_without_facade(tmp_path):\n614:     harness = build_gateway(\n615:         tmp_path, audit_store=PartialWriteAuditStore(tmp_path / \"audit.jsonl\")\n616:     )\n617: \n618:     response = harness.gateway.call_readonly_capability(\"tool.read_file\", {})\n619: \n620:     assert response.ok is False\n621:     assert response.reason == \"audit_verification_failed\"\n622:     assert harness.facade.calls == []\n623: \n624: \n625: def test_audit_hash_tampering_denies_without_facade(tmp_path):\n626:     harness = build_gateway(\n627:         tmp_path, audit_store=AppendTamperingAuditStore(tmp_path / \"audit.jsonl\")\n628:     )\n629: \n630:     response = harness.gateway.call_readonly_capability(\"tool.read_file\", {})\n631: \n632:     assert response.ok is False\n633:     assert response.reason == \"audit_verification_failed\"\n634:     assert harness.facade.calls == []\n635: \n636: \n637: @pytest.mark.parametrize(\"field\", SemanticTamperAuditStore.FIELDS)\n638: def test_audit_semantic_field_tampering_denies_without_facade(tmp_path, field):\n639:     harness = build_gateway(\n640:         tmp_path,\n641:         audit_store=SemanticTamperAuditStore(tmp_path / \"audit.jsonl\", field),\n642:     )\n643: \n644:     response = harness.gateway.call_readonly_capability(\"tool.read_file\", {})\n645: \n646:     assert response.ok is False\n647:     assert response.reason == \"audit_verification_failed\"\n648:     assert harness.facade.calls == []\n649: \n650: \n651: def test_duplicate_correlation_denies_without_further_facade_call(tmp_path):\n652:     harness = build_gateway(\n653:         tmp_path,\n654:         facade=RecordingFacade(tmp_path / \"audit.jsonl\"),\n655:         audit_store=DuplicateCorrelationAuditStore(tmp_path / \"audit.jsonl\"),\n656:     )\n657: \n658:     first = harness.gateway.call_readonly_capability(\"tool.read_file\", {})\n659:     second = harness.gateway.call_readonly_capability(\"tool.search_text\", {})\n660: \n661:     assert first.ok is True\n662:     assert second.ok is False\n663:     assert second.reason == \"audit_integrity_failed\"\n664:     assert len(harness.facade.calls) == 1\n665: \n666: \n667: def test_store_rejects_duplicate_correlation_directly(tmp_path):\n668:     store = JsonlAuditStore(tmp_path / \"audit.jsonl\")\n669:     record = AuditRecord.create(\n670:         identity=\"agent-1\",\n671:         capability_id=\"tool.read_file\",\n672:         classification=\"read_only\",\n673:         decision=\"allow\",\n674:         correlation_id=\"correlation-1\",\n675:     )\n676:     store.append_and_verify(record)\n677:     with pytest.raises(AuditIntegrityError):\n678:         store.append_and_verify(record)\n679: \n680: \n681: def test_store_rejects_tampered_row_directly(tmp_path):\n682:     store = AppendTamperingAuditStore(tmp_path / \"audit.jsonl\")\n683:     record = AuditRecord.create(\n684:         identity=\"agent-1\",\n685:         capability_id=\"tool.read_file\",\n686:         classification=\"read_only\",\n687:         decision=\"allow\",\n688:         correlation_id=\"correlation-1\",\n689:     )\n690:     with pytest.raises(AuditVerificationError):\n691:         store.append_and_verify(record)\n692: \n693: \n694: def test_audit_store_fsyncs_before_verification(tmp_path, monkeypatch):\n695:     \"\"\"The audit gate must not rely on a flush-only store such as EventStore.\"\"\"\n696: \n697:     import tools.tool_desk_gateway.audit as audit_module\n698: \n699:     real_fsync = audit_module.os.fsync\n700:     fsync_calls: list[int] = []\n701: \n702:     def spy(fd: int) -> None:\n703:         fsync_calls.append(fd)\n704:         real_fsync(fd)\n705: \n706:     monkeypatch.setattr(audit_module.os, \"fsync\", spy)\n707:     store = JsonlAuditStore(tmp_path / \"audit.jsonl\")\n708:     record = AuditRecord.create(\n709:         identity=\"agent-1\",\n710:         capability_id=\"tool.read_file\",\n711:         classification=\"read_only\",\n712:         decision=\"allow\",\n713:         correlation_id=\"correlation-1\",\n714:     )\n715: \n716:     store.append_and_verify(record)\n717: \n718:     assert fsync_calls, \"audit append did not fsync\"\n719: \n720: \n721: def test_denials_never_reach_the_facade(tmp_path):\n722:     harness = build_gateway(tmp_path)\n723:     for capability_id in NON_CALLABLE + (\"tool.does_not_exist\",):\n724:         response = harness.gateway.call_readonly_capability(capability_id, {})\n725:         assert response.ok is False\n726:         assert response.decision is Decision.DENY\n727:     assert harness.facade.calls == []\n728: \n729: \n730: def test_default_unavailable_facade_fails_closed(tmp_path):\n731:     harness = build_gateway(tmp_path, facade=UnavailableExecutionFacade())\n732: \n733:     response = harness.gateway.call_readonly_capability(\"tool.read_file\", {})\n734: \n735:     assert response.ok is False\n736:     assert response.reason == \"execution_facade_unavailable\"\n737:     # Authorization was audited and verified before the facade reported\n738:     # unavailability.\n739:     assert _stored_records(harness.audit_path)[0][\"decision\"] == \"allow\"\n740: \n741: \n742: # ---------------------------------------------------------------------------\n743: # Discovery: profile-scoped, read-only, local-only, fresh only\n744: # ---------------------------------------------------------------------------\n745: \n746: \n747: def test_search_exposes_only_profile_scoped_read_only_local_capabilities(tmp_path):\n748:     harness = build_gateway(tmp_path)  # trusted role: tester\n749:     response = harness.gateway.search_capabilities(\"\", 100)\n750: \n751:     assert response.ok is True\n752:     ids = {item[\"id\"] for item in response.data}\n753:     assert ids == set(load_profiles().roles[\"tester\"])\n754:     assert \"tool.security_scan\" not in ids  # security-reviewer only\n755:     assert \"tool.review_findings\" not in ids  # reviewer only\n756:     for capability_id in NON_CALLABLE:\n757:         assert capability_id not in ids\n758:     assert all(item[\"classification\"] == \"read_only\" for item in response.data)\n759:     assert all(item[\"egress\"] == \"local_only\" for item in response.data)\n760: \n761:     limited = harness.gateway.search_capabilities(\"tool\", 1)\n762:     assert limited.ok is True\n763:     assert len(limited.data) == 1\n764: \n765:     match = harness.gateway.search_capabilities(\"search_text\", 5)\n766:     assert [item[\"id\"] for item in match.data] == [\"tool.search_text\"]\n767: \n768: \n769: def test_discovery_follows_trusted_role_not_model_selection(tmp_path):\n770:     profiles = load_profiles()\n771:     reviewer = build_gateway(\n772:         tmp_path, identity=Identity(agent_id=\"agent-r\", role=\"reviewer\")\n773:     )\n774:     reviewer_ids = {\n775:         item[\"id\"] for item in reviewer.gateway.search_capabilities(\"\", 100).data\n776:     }\n777:     assert reviewer_ids == set(profiles.roles[\"reviewer\"])\n778:     assert \"tool.security_scan\" not in reviewer_ids\n779:     assert reviewer.gateway.describe_capability(\"tool.security_scan\").ok is False\n780: \n781:     security = build_gateway(\n782:         tmp_path, identity=Identity(agent_id=\"agent-s\", role=\"security-reviewer\")\n783:     )\n784:     security_ids = {\n785:         item[\"id\"] for item in security.gateway.search_capabilities(\"\", 100).data\n786:     }\n787:     assert security_ids == set(profiles.roles[\"security-reviewer\"])\n788:     assert \"tool.security_scan\" in security_ids\n789:     assert \"tool.review_findings\" not in security_ids\n790:     assert reviewer.facade.calls == []\n791:     assert security.facade.calls == []\n792: \n793: \n794: def test_call_outside_role_profile_is_denied(tmp_path):\n795:     harness = build_gateway(tmp_path)  # tester profile\n796: \n797:     response = harness.gateway.call_readonly_capability(\"tool.security_scan\", {})\n798: \n799:     assert response.ok is False\n800:     assert response.reason == \"capability_outside_role_profile\"\n801:     assert harness.facade.calls == []\n802: \n803: \n804: def test_describe_exposes_only_profile_scoped_callable_capabilities(tmp_path):\n805:     harness = build_gateway(tmp_path)\n806: \n807:     allowed = harness.gateway.describe_capability(\"tool.read_file\")\n808:     assert allowed.ok is True\n809:     assert allowed.data[\"id\"] == \"tool.read_file\"\n810:     assert allowed.data[\"classification\"] == \"read_only\"\n811:     assert allowed.data[\"egress\"] == \"local_only\"\n812: \n813:     for capability_id in NON_CALLABLE + (\n814:         \"tool.does_not_exist\",\n815:         \"tool.security_scan\",  # outside the tester profile\n816:     ):\n817:         denied = harness.gateway.describe_capability(capability_id)\n818:         assert denied.ok is False\n819:         assert denied.decision is Decision.DENY\n820:     assert harness.facade.calls == []\n821: \n822: \n823: # ---------------------------------------------------------------------------\n824: # Role profiles: exact pinned ids, content hash, bounds, drift\n825: # ---------------------------------------------------------------------------\n826: \n827: \n828: def test_profiles_file_has_expected_roles_bounds_and_hash():\n829:     document = load_profiles()\n830: \n831:     assert set(document.roles) == set(EXPECTED_ROLES)\n832:     assert document.content_hash == compute_profile_hash(\n833:         document.version, document.roles\n834:     )\n835:     for role, capability_ids in document.roles.items():\n836:         assert 3 <= len(capability_ids) <= 10, role\n837:         assert len(set(capability_ids)) == len(capability_ids), role\n838:         assert all(isinstance(capability_id, str) for capability_id in capability_ids)\n839:         assert not any(\n840:             char in capability_id\n841:             for capability_id in capability_ids\n842:             for char in \"*?[]\"\n843:         ), f\"profile {role} contains a glob\"\n844: \n845: \n846: def test_profiles_validate_read_only_local_membership(tmp_path):\n847:     harness = build_gateway(tmp_path)\n848:     validated = validate_profiles(load_profiles(), harness.registry)\n849: \n850:     assert set(validated) == set(EXPECTED_ROLES)\n851:     for role, capability_ids in validated.items():\n852:         assert 3 <= len(capability_ids) <= 10, role\n853:         for capability_id in capability_ids:\n854:             capability = harness.registry.get(capability_id)\n855:             assert capability is not None, (role, capability_id)\n856:             assert capability.classification is CapabilityClass.READ_ONLY, (\n857:                 role,\n858:                 capability_id,\n859:             )\n860:             assert capability.egress is EgressPolicy.LOCAL_ONLY, (\n861:                 role,\n862:                 capability_id,\n863:             )\n864: \n865: \n866: def test_profiles_use_exact_operation_ids_not_mixed_tool_names():\n867:     \"\"\"Profiles pin explicit operations, never the mixed read/write tool names.\n868: \n869:     Existing ``filesystem`` and ``mcp`` tool names mix read and write actions.\n870:     A profile naming the tool would expose writes, so profiles use operation\n871:     ids only.\n872:     \"\"\"\n873: \n874:     document = load_profiles()\n875:     all_ids = [\n876:         capability_id\n877:         for capability_ids in document.roles.values()\n878:         for capability_id in capability_ids\n879:     ]\n880:     assert all(capability_id.startswith(\"tool.\") for capability_id in all_ids)\n881:     assert \"filesystem\" not in all_ids\n882:     assert \"mcp\" not in all_ids\n883: \n884: \n885: def test_profile_rejects_tool_name_style_write_surface(tmp_path):\n886:     \"\"\"Mixed tool names are rejected regardless of fixture classification.\n887: \n888:     Shape enforcement is now classification-independent; the read-only\n889:     registration case below proves it directly.\n890:     \"\"\"\n891: \n892:     harness = build_gateway(tmp_path)\n893:     harness.registry.register(\n894:         _capability(\"filesystem\", CapabilityClass.STATE_MUTATING_LOCAL)\n895:     )\n896:     harness.registry.register(\n897:         _capability(\"mcp\", CapabilityClass.STATE_MUTATING_LOCAL)\n898:     )\n899:     harness.registry.register(\n900:         _capability(\n[Output truncated. Continue reading with offset: 901]"
+              }
+            ],
+            "metadata": {
+              "truncated": true
+            }
+          },
+          "time": {
+            "created": 1796499497871,
+            "ran": 1796499498193,
+            "completed": 1796499498219
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 4813,
+        "output": 47,
+        "reasoning": 0,
+        "cache": {
+          "read": 34816,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6e5100017MWriZW3qVb5mb",
+      "time": {
+        "created": 1796499498266,
+        "firstToken": 1796499499305,
+        "streamed": 1796499499444,
+        "completed": 1796499499462
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-962fff5ed3bca063",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "limit": 500,
+              "offset": 901,
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tests\\test_tool_desk_gateway.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tests\\test_tool_desk_gateway.py, lines 901-1132\n901:             \"mcp.external_tool\",\n902:             CapabilityClass.READ_ONLY,\n903:             egress=EgressPolicy.EGRESS_ALLOWED,\n904:         )\n905:     )\n906: \n907:     for replacement in (\"filesystem\", \"mcp\", \"mcp.external_tool\"):\n908:         roles = _roles_as_lists(load_profiles())\n909:         roles[\"reviewer\"][0] = replacement\n910:         with pytest.raises(ProfileValidationError):\n911:             validate_profiles(ProfileDocument.create(roles), harness.registry)\n912: \n913: \n914: def test_profile_rejects_bare_tool_name_even_when_registered_read_only(tmp_path):\n915:     \"\"\"S1: a read-only, local-only bare tool name is still rejected by shape.\"\"\"\n916: \n917:     harness = build_gateway(tmp_path)\n918:     harness.registry.register(_capability(\"filesystem\", CapabilityClass.READ_ONLY))\n919:     harness.registry.register(_capability(\"mcp\", CapabilityClass.READ_ONLY))\n920: \n921:     for replacement in (\n922:         \"filesystem\",\n923:         \"mcp\",\n924:         \"tool.Read_File\",\n925:         \"tool.bad/op\",\n926:         \"tool.bad-op\",\n927:     ):\n928:         roles = _roles_as_lists(load_profiles())\n929:         roles[\"reviewer\"][0] = replacement\n930:         with pytest.raises(ProfileValidationError) as excinfo:\n931:             validate_profiles(ProfileDocument.create(roles), harness.registry)\n932:         assert \"required tool.<lowercase_operation> shape\" in str(excinfo.value)\n933: \n934: \n935: def test_profile_rejects_shaped_tool_alias_not_in_allowlist(tmp_path):\n936:     \"\"\"R1: a well-shaped alias such as ``tool.filesystem`` is not allowlisted.\"\"\"\n937: \n938:     harness = build_gateway(tmp_path)\n939:     harness.registry.register(\n940:         _capability(\"tool.filesystem\", CapabilityClass.READ_ONLY)\n941:     )\n942:     roles = _roles_as_lists(load_profiles())\n943:     roles[\"reviewer\"][0] = \"tool.filesystem\"\n944: \n945:     with pytest.raises(ProfileValidationError) as excinfo:\n946:         validate_profiles(ProfileDocument.create(roles), harness.registry)\n947: \n948:     assert \"not in the reviewed operation allowlist\" in str(excinfo.value)\n949:     assert \"tool.filesystem\" not in ALLOWED_OPERATION_IDS\n950: \n951: \n952: def test_allowed_operation_ids_exactly_match_profiles_file():\n953:     document = load_profiles()\n954:     used = {\n955:         capability_id\n956:         for capability_ids in document.roles.values()\n957:         for capability_id in capability_ids\n958:     }\n959: \n960:     assert ALLOWED_OPERATION_IDS == used\n961:     assert all(capability_id.startswith(\"tool.\") for capability_id in used)\n962: \n963: \n964: def test_profile_bounds_and_membership_are_enforced(tmp_path):\n965:     harness = build_gateway(tmp_path)\n966:     document = load_profiles()\n967:     roles = _roles_as_lists(document)\n968: \n969:     too_short = copy.deepcopy(roles)\n970:     too_short[\"orchestrator\"] = too_short[\"orchestrator\"][:2]\n971:     with pytest.raises(ProfileValidationError):\n972:         validate_profiles(ProfileDocument.create(too_short), harness.registry)\n973: \n974:     too_long = copy.deepcopy(roles)\n975:     too_long[\"orchestrator\"] = list(READ_ONLY_PROFILE_IDS[:11])\n976:     with pytest.raises(ProfileValidationError):\n977:         validate_profiles(ProfileDocument.create(too_long), harness.registry)\n978: \n979:     non_read_only = copy.deepcopy(roles)\n980:     non_read_only[\"reviewer\"][0] = \"tool.security_scan\"\n981:     harness.registry.register(\n982:         _capability(\"tool.security_scan\", CapabilityClass.STATE_MUTATING_LOCAL)\n983:     )\n984:     with pytest.raises(ProfileValidationError):\n985:         validate_profiles(ProfileDocument.create(non_read_only), harness.registry)\n986:     harness.registry.register(_capability(\"tool.security_scan\", CapabilityClass.READ_ONLY))\n987: \n988:     egress_allowed = copy.deepcopy(roles)\n989:     egress_allowed[\"reviewer\"][0] = \"tool.security_scan\"\n990:     harness.registry.register(\n991:         _capability(\n992:             \"tool.security_scan\",\n993:             CapabilityClass.READ_ONLY,\n994:             egress=EgressPolicy.EGRESS_ALLOWED,\n995:         )\n996:     )\n997:     with pytest.raises(ProfileValidationError):\n998:         validate_profiles(ProfileDocument.create(egress_allowed), harness.registry)\n999:     harness.registry.register(_capability(\"tool.security_scan\", CapabilityClass.READ_ONLY))\n1000: \n1001:     unknown = copy.deepcopy(roles)\n1002:     unknown[\"tester\"][0] = \"tool.git_diff\"\n1003:     harness.registry.unregister(\"tool.git_diff\")\n1004:     with pytest.raises(ProfileValidationError):\n1005:         validate_profiles(ProfileDocument.create(unknown), harness.registry)\n1006:     harness.registry.register(_capability(\"tool.git_diff\", CapabilityClass.READ_ONLY))\n1007: \n1008:     missing_role = copy.deepcopy(roles)\n1009:     del missing_role[\"security-reviewer\"]\n1010:     with pytest.raises(ProfileValidationError):\n1011:         validate_profiles(ProfileDocument.create(missing_role), harness.registry)\n1012: \n1013: \n1014: def test_profile_content_hash_detects_drift(tmp_path):\n1015:     harness = build_gateway(tmp_path)\n1016:     document = load_profiles()\n1017:     roles = _roles_as_lists(document)\n1018:     roles[\"reviewer\"][0] = \"tool.security_scan\"\n1019:     drifted = replace(\n1020:         document,\n1021:         roles=MappingProxyType({role: tuple(ids) for role, ids in roles.items()}),\n1022:     )\n1023: \n1024:     with pytest.raises(ProfileValidationError):\n1025:         validate_profiles(drifted, harness.registry)\n1026: \n1027: \n1028: def test_profiles_file_hash_drift_is_rejected_at_load(tmp_path):\n1029:     raw = json.loads(PROFILES_PATH.read_text(encoding=\"utf-8\"))\n1030:     raw[\"roles\"][\"tester\"][0] = \"tool.security_scan\"\n1031:     drifted_path = tmp_path / \"profiles.json\"\n1032:     drifted_path.write_text(json.dumps(raw), encoding=\"utf-8\")\n1033: \n1034:     with pytest.raises(ProfileValidationError):\n1035:         load_profiles(drifted_path)\n1036: \n1037: \n1038: def test_profile_unknown_capability_denies_call(tmp_path):\n1039:     harness = build_gateway(\n1040:         tmp_path, identity=Identity(agent_id=\"agent-r\", role=\"reviewer\")\n1041:     )\n1042:     harness.registry.unregister(\"tool.read_file\")\n1043: \n1044:     response = harness.gateway.call_readonly_capability(\"tool.git_diff\", {})\n1045: \n1046:     assert response.ok is False\n1047:     assert response.reason == \"profile_invalid\"\n1048:     assert harness.facade.calls == []\n1049: \n1050: \n1051: def test_profile_reclassified_capability_denies_call(tmp_path):\n1052:     harness = build_gateway(tmp_path)  # tester profile includes tool.read_file\n1053:     harness.registry.register(\n1054:         _capability(\"tool.read_file\", CapabilityClass.STATE_MUTATING_LOCAL)\n1055:     )\n1056: \n1057:     response = harness.gateway.call_readonly_capability(\"tool.search_text\", {})\n1058: \n1059:     assert response.ok is False\n1060:     assert response.reason == \"profile_invalid\"\n1061:     assert harness.facade.calls == []\n1062: \n1063: \n1064: def test_profile_stale_capability_denies_call(tmp_path):\n1065:     harness = build_gateway(\n1066:         tmp_path, identity=Identity(agent_id=\"agent-r\", role=\"reviewer\")\n1067:     )\n1068:     harness.registry.register(\n1069:         _capability(\n1070:             \"tool.security_scan\",\n1071:             CapabilityClass.READ_ONLY,\n1072:             registered_at=harness.clock() - 120.0,\n1073:         )\n1074:     )\n1075: \n1076:     response = harness.gateway.call_readonly_capability(\"tool.git_diff\", {})\n1077: \n1078:     assert response.ok is False\n1079:     assert response.reason == \"profile_invalid\"\n1080:     assert harness.facade.calls == []\n1081: \n1082: \n1083: def test_missing_role_denies_call_and_discovery(tmp_path):\n1084:     harness = build_gateway(\n1085:         tmp_path, identity=Identity(agent_id=\"agent-1\", role=None)\n1086:     )\n1087: \n1088:     response = harness.gateway.call_readonly_capability(\"tool.read_file\", {})\n1089: \n1090:     assert response.ok is False\n1091:     assert response.reason == \"missing_role\"\n1092:     assert harness.gateway.search_capabilities(\"read\", 5).reason == \"missing_role\"\n1093:     assert harness.facade.calls == []\n1094: \n1095: \n1096: # ---------------------------------------------------------------------------\n1097: # Backend facade: scoped route with injected auth only\n1098: # ---------------------------------------------------------------------------\n1099: \n1100: \n1101: def test_backend_facade_uses_injected_auth_and_scoped_route():\n1102:     seen: dict[str, object] = {}\n1103: \n1104:     def auth_headers() -> dict[str, str]:\n1105:         return {\"X-API-Key\": \"synthetic-test-credential\"}\n1106: \n1107:     def transport(url, headers, payload):\n1108:         seen[\"url\"] = url\n1109:         seen[\"headers\"] = dict(headers)\n1110:         seen[\"payload\"] = dict(payload)\n1111:         return {\"status\": \"ok\"}\n1112: \n1113:     facade = BackendExecutionFacade(\n1114:         base_url=\"http://127.0.0.1:8000/\",\n1115:         agent_id=\"agent-1\",\n1116:         auth_headers=auth_headers,\n1117:         transport=transport,\n1118:     )\n1119:     request = ExecutionRequest(\n1120:         identity=Identity(agent_id=\"agent-1\", role=\"tester\"),\n1121:         capability=_capability(\"tool.read_file\", CapabilityClass.READ_ONLY),\n1122:         arguments={\"path\": \"README.md\"},\n1123:         correlation_id=\"correlation-1\",\n1124:         audit_record_hash=\"hash-1\",\n1125:     )\n1126: \n1127:     result = facade.execute(request)\n1128: \n1129:     assert result == {\"status\": \"ok\"}\n1130:     assert seen[\"url\"] == (\"http://127.0.0.1:8000/agents/agent-1/tools/tool.read_file\")\n1131:     assert seen[\"headers\"] == {\"X-API-Key\": \"synthetic-test-credential\"}\n1132:     assert seen[\"payload\"] == {\"path\": \"README.md\"}"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499499307,
+            "ran": 1796499499442,
+            "completed": 1796499499456
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 5869,
+        "output": 47,
+        "reasoning": 0,
+        "cache": {
+          "read": 39168,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6e9e4001tXVIkQ0Wi807bw",
+      "time": {
+        "created": 1796499499499,
+        "firstToken": 1796499500277,
+        "streamed": 1796499501589,
+        "completed": 1796499501605
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Let me check the remainder of the test file (lines 1132+), and IMPLEMENTATION.md. Also check __init__.py briefly.",
+          "native": {
+            "reasoningField": "reasoning_content"
+          },
+          "time": {
+            "created": 1796499500279,
+            "completed": 1796499501580
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-976ba0b7d2848a5b",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "limit": 200,
+              "offset": 1132,
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tests\\test_tool_desk_gateway.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tests\\test_tool_desk_gateway.py, lines 1132-1132\n1132:     assert seen[\"payload\"] == {\"path\": \"README.md\"}"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499500603,
+            "ran": 1796499501584,
+            "completed": 1796499501603
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-9f3846a28c410dc8",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-horseshoe-tool-gateway\\IMPLEMENTATION.md"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-horseshoe-tool-gateway\\IMPLEMENTATION.md, lines 1-212\n1: # Tool-Desk Gateway ΓÇö Implementation Record\n2: \n3: **Date:** 2026-12-05\n4: **Scope:** standalone library under `tools/tool_desk_gateway/`, tests, this record.\n5: **Not done:** no commit, no push, no `.opencode/**`/MCP wiring, no token access,\n6: no production identity or backend integration.\n7: \n8: ## Public API\n9: \n10: `ToolDeskGateway` exposes exactly three tools. None accepts identity, role, or a\n11: profile selector:\n12: \n13: ```python\n14: search_capabilities(query: str, limit: int) -> GatewayResponse\n15: describe_capability(capability_id: str) -> GatewayResponse\n16: call_readonly_capability(capability_id: str, arguments: Mapping[str, Any]) -> GatewayResponse\n17: ```\n18: \n19: Constructor (host-owned, out of band):\n20: \n21: ```python\n22: ToolDeskGateway(\n23:     *,\n24:     registry: CapabilityRegistry,\n25:     context_provider: Callable[[], object | None],\n26:     audit_store: JsonlAuditStore,\n27:     identity_provider: IdentityProvider | None = None,        # default: UnavailableIdentityProvider\n28:     execution_facade: ExecutionFacade | None = None,          # default: UnavailableExecutionFacade\n29:     profiles: ProfileDocument | None = None,                  # default: load_profiles()\n30: )\n31: ```\n32: \n33: Supporting model: `Capability`, `CapabilityClass` (`READ_ONLY`,\n34: `STATE_MUTATING_LOCAL`, `EXTERNAL_EFFECT`, `AGENTIC`, `STREAMING`, `UNKNOWN`),\n35: `EgressPolicy` (`LOCAL_ONLY`, `EGRESS_ALLOWED`), `Identity`, `GatewayResponse`,\n36: `ExecutionRequest`.\n37: \n38: ## Policy\n39: \n40: A capability is callable only when **all** hold:\n41: \n42: 1. Explicit `classification is READ_ONLY` from the gateway's own registry.\n43: 2. Explicit `egress is LOCAL_ONLY`.\n44: 3. Registration is fresh under the registry TTL.\n45: 4. The authenticated role's validated profile contains the exact capability id.\n46: \n47: There is no fallback to the `swarm_os/api/capabilities.py` heuristic (which\n48: defaults unknown tools to read-only). Missing/unknown classification denies.\n49: Mutating, external-effect, agentic, streaming, egress-allowed, unclassified,\n50: stale, out-of-profile, and unknown capabilities deny. Search/describe use the\n51: same policy axes and are profile-scoped by the trusted identity's role.\n52: \n53: Profiles pin explicit operation ids (`tool.<operation>`), never mixed read/write\n54: tool names such as `filesystem` or `mcp`. The reviewed `ALLOWED_OPERATION_IDS`\n55: frozenset is the code-enforced source of truth: `_validate_structure` requires\n56: both the `tool.<lowercase_operation>` shape **and** membership in that\n57: allowlist. The regex alone does not prevent a shaped tool alias:\n58: `tool.filesystem` is rejected by allowlist membership even if it is registered\n59: read-only and local-only. `ALLOWED_OPERATION_IDS` contains exactly the ids used\n60: by `profiles.json`. `profiles.json` carries `version`, `content_hash`, and\n61: exactly the nine expected roles with 3ΓÇô10 exact, duplicate-free ids each.\n62: `load_profiles` verifies the embedded SHA-256; `validate_profiles` re-checks the\n63: hash, bounds, exact id shape, allowlist membership, and registry membership\n64: (classification, local-only egress, freshness) on every request.\n65: \n66: ## Identity\n67: \n68: `IdentityProvider.resolve(context)` is the only identity source. The\n69: `context_provider` supplies an opaque trusted execution context out of band.\n70: Production default `UnavailableIdentityProvider` returns `None`, so all calls\n71: and discovery deny.\n72: \n73: **GOVERNANCE GAP ΓÇö TRUSTED AGENT IDENTITY NOT ESTABLISHED.** The tests use a\n74: test-only `StaticTrustedIdentityProvider`; it is not production wiring.\n75: Model-supplied/forged identity is denied (`test_forged_context_is_denied_...`,\n76: `test_public_surface_...`).\n77: \n78: ## Audit-before-execute\n79: \n80: `JsonlAuditStore.append_and_verify(record)`:\n81: \n82: 1. Reads and verifies every existing row: SHA-256 content hash, `prev_hash`\n83:    chain linkage, and correlation-id uniqueness.\n84: 2. Appends one canonical JSONL row with `identity`, `capability_id`,\n85:    `classification`, `decision`, `timestamp`, `correlation_id`, `reason`,\n86:    `prev_hash`, `record_hash`.\n87: 3. Flushes and `os.fsync`s the file descriptor.\n88: 4. Reads the file back, re-verifies the whole chain, compares **all semantic\n89:    fields** with the intended record, and only then records the correlation id\n90:    as verified.\n91: 5. Returns the verified hash. Any write/verify/integrity failure raises; the\n92:    gateway denies before calling the execution facade.\n93: \n94: The store is independent of `swarm_os.events.store.EventStore` (which flushes\n95: but does not fsync and swallows failures). Ordering is asserted by the test\n96: facade, which sees both the persisted row and the store's verified set before\n97: execution.\n98: \n99: ## Files\n100: \n101: | File | Role |\n102: |---|---|\n103: | `tools/tool_desk_gateway/__init__.py` | package exports |\n104: | `tools/tool_desk_gateway/models.py` | capability/identity/response models |\n105: | `tools/tool_desk_gateway/registry.py` | TTL registry + search |\n106: | `tools/tool_desk_gateway/identity.py` | `IdentityProvider`, unavailable default |\n107: | `tools/tool_desk_gateway/audit.py` | fsync JSONL store + hash chain + semantic verification |\n108: | `tools/tool_desk_gateway/facade.py` | execution protocols, unavailable default, injected-auth backend facade |\n109: | `tools/tool_desk_gateway/profiles.py` | versioned/hashed profile loading + validation |\n110: | `tools/tool_desk_gateway/profiles.json` | nine role profiles, exact operation ids |\n111: | `tools/tool_desk_gateway/gateway.py` | three public tools + two-axis policy |\n112: | `tests/test_tool_desk_gateway.py` | 50 hermetic security tests |\n113: | `missions/2026-12-05-horseshoe-tool-gateway/IMPLEMENTATION.md` | this record |\n114: \n115: Evidence SHA-256 (lowercase):\n116: \n117: ```text\n118: 2e5b65c8984fd319fc9b7356c2196ae8bf328cf428e72bfa14b8f6943397e5a5  missions/2026-12-05-horseshoe-tool-gateway/ADDENDUM-01.md\n119: c1554415af11d372594bda4f20c45c10cf4f9884c7edc33ebc91c7b68d60f9f4  missions/2026-12-05-horseshoe-tool-gateway/MISSION.md\n120: 6306452e215a6e8c50e99426b82a8d769a3c74ff748b548972e44a45b6e25720  tools/tool_desk_gateway/__init__.py\n121: c86afed2cd36e0fd00ede2cddc06ec7fceb9dc82da99bae9e678151eaeda3b34  tools/tool_desk_gateway/audit.py\n122: 8a025c627599803f9b7bebb708449816403e7de24a76ffc058564423c3efc1be  tools/tool_desk_gateway/facade.py\n123: efc0102cbeb5e10351d8095cd8cc8d16e4fb9fd2464291cacffd44dc10fa5028  tools/tool_desk_gateway/gateway.py\n124: 5e94a55342e2bc960b5b9fdd37db63105cbe345c9423be377b6b8356aa82b4c8  tools/tool_desk_gateway/identity.py\n125: 9138b7cd8ae80732f5da80678c22320c5f3c9f9f0f21bb88172552f2ef353cf1  tools/tool_desk_gateway/models.py\n126: 4fc36ebf0b090459637acea76b510d6c991bf99169b4fc6a6354b7f07de0ece0  tools/tool_desk_gateway/profiles.json\n127: 85a5ba36b05a1ca752eb31a9480d1037900c20aa96af1525748be728e4456937  tools/tool_desk_gateway/profiles.py\n128: cdb177df4b4a2bfbd8f715bc0ab49865b31ecaa9fd7f3e10d1dc550eb349d23e  tools/tool_desk_gateway/registry.py\n129: 8578ad37a2f58bb6562cdd637e7fe8247add5a7a7e7f6eb0a4fa034b5a16f912  tests/test_tool_desk_gateway.py\n130: ```\n131: \n132: ## Verification\n133: \n134: ```text\n135: .\\.venv\\Scripts\\python.exe -m pytest tests/test_tool_desk_gateway.py -q -p no:cacheprovider\n136: 50 passed, 3 warnings in 3.90s   (exit 0)\n137: \n138: .\\.venv\\Scripts\\python.exe -m ruff check tools/tool_desk_gateway tests/test_tool_desk_gateway.py --select E9,F\n139: All checks passed!                (exit 0)\n140: ```\n141: \n142: Red-before-green evidence status: `SUPPORTED (recorded, not independently\n143: re-run)`. The red runs below were recorded in this mission's command history,\n144: but were not re-executed by an independent party for this record. No `PROVEN`\n145: claim is made for red-before-green.\n146: \n147: - Recorded from-scratch red: collection failed with\n148:   `ModuleNotFoundError: No module named 'tools.tool_desk_gateway'` before the\n149:   package existed.\n150: - Recorded control-level red: temporarily bypassing read-back verification made\n151:   9 audit tests fail (`1 passed, 9 failed, 37 deselected`), including the\n152:   audit-before-execution ordering test and every tamper/partial-write test. The\n153:   bypass was removed; the full suite returned `47 passed` at that revision\n154:   (`48 passed` after S1; `50 passed` after the R1 allowlist tests were added).\n155: - R3 correction, applied now (not part of the recorded red/green runs):\n156:   `test_correlation_ids_are_unique_and_chain_links` previously called\n157:   `tool.git_status` under the default tester identity. That capability is\n158:   outside the tester profile, so the second call was denied, but the test did\n159:   not assert `second.ok` or the facade call count and could pass vacuously. It\n160:   now calls `tool.search_text`, asserts both calls succeeded, and asserts the\n161:   facade recorded exactly 2 calls.\n162: \n163: Coverage highlights: positive audit-before-execution; missing and forged\n164: identity; missing/unknown classification; stale registration; mutating,\n165: external-effect, agentic, streaming, egress-allowed, and unclassified denial;\n166: unknown capability; audit write/partial-write/hash/semantic tamper/duplicate\n167: correlation denial with no facade call; profile bounds/hash/drift/unknown/\n168: reclassified/stale/out-of-profile denial; code-enforced profile id shape plus\n169: the reviewed `ALLOWED_OPERATION_IDS` allowlist (bare `filesystem`/`mcp` and the\n170: shaped alias `tool.filesystem` rejected even when registered read-only and\n171: local-only); role-bound (not model-selected) discovery; injected-auth backend\n172: facade route shape.\n173: \n174: ## Known gaps / status labels\n175: \n176: - **GOVERNANCE GAP ΓÇö TRUSTED AGENT IDENTITY NOT ESTABLISHED.** Production\n177:   default denies; no live trusted identity source is wired.\n178: - **NOT ESTABLISHED ΓÇö downstream per-agent identity enforcement.** The existing\n179:   scoped route takes `agent_id` from the URL path and\n180:   `runtime_v2/api/agent_service_v2.py` discards it when dispatching\n181:   `run_tool(tool_name, payload)`. Gateway identity is audit metadata only; it\n182:   is not proof of downstream authorization.\n183: - **NOT ESTABLISHED ΓÇö backend isolation / token isolation.** No token is read\n184:   by this package. `BackendExecutionFacade` requires injected auth headers and\n185:   an injected transport; production wiring, token isolation, and backend access\n186:   restrictions are not implemented or verified.\n187: - **NOT ESTABLISHED ΓÇö production wiring.** Library only; no `.opencode`, MCP,\n188:   API, or server integration.\n189: - **NOT ESTABLISHED ΓÇö full tool-surface coverage.** Profiles are a curated\n190:   subset of synthetic operation ids. They do not claim the settled 22 built-in\n191:   + 179 external MCP surface; external MCP entries are absent unless explicitly\n192:   classified read-only and local-only.\n193: - **NOT ESTABLISHED ΓÇö real capability classification.** All tests use synthetic\n194:   capability records. The gateway does not inherit the `/capabilities`\n195:   read-only default, but no real capability was independently classified here.\n196: - **Audit boundary.** The chain detects in-file tampering, duplicate\n197:   correlation ids, and partial writes. It cannot detect whole-file truncation or\n198:   replacement without an external anchor; it assumes a single writer process\n199:   (in-process lock only, no cross-process lock or directory fsync).\n200: - **Profile hash boundary.** The profile `content_hash` is an unkeyed SHA-256\n201:   drift/tamper check, not a signature or trust root. Someone who can rewrite\n202:   both the roles and the hash can produce a coherent document; registry\n203:   membership and read-only/local-only re-validation still apply.\n204: - Denial auditing is best-effort: if the audit store is unavailable, the\n205:   denial still holds but the attempt is not recorded.\n206: - **Repository attribution.** This work wrote only `tools/tool_desk_gateway/`,\n207:   `tests/test_tool_desk_gateway.py`, and mission files; the tree's pre-existing\n208:   `.opencode`/`AGENTS.md`/`WORK_LOG.md` modifications are not attributable to\n209:   this work.\n210: \n211: No commit or push was performed. No `.opencode/**`, token file, `AGENTS.md`,\n212: `WORK_LOG.md`, or closeout mission file was edited."
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499501077,
+            "ran": 1796499501587,
+            "completed": 1796499501600
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 3011,
+        "output": 90,
+        "reasoning": 29,
+        "cache": {
+          "read": 44608,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6f241001bU56YrvN85KV7K",
+      "time": {
+        "created": 1796499501642,
+        "firstToken": 1796499503446,
+        "streamed": 1796499504352,
+        "completed": 1796499504364
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "I've read all the requested files. Let me quickly check __init__.py to confirm exports match test imports.\n\nActually the test imports from tools.tool_desk_gateway ΓÇö including ALLOWED_OPERATION_IDS etc. Let me verify __init__.py exports all of these. Quick read.",
+          "native": {
+            "reasoningField": "reasoning_content"
+          },
+          "time": {
+            "created": 1796499503448,
+            "completed": 1796499504346
+          }
+        },
+        {
+          "type": "tool",
+          "id": "chatcmpl-tool-b1b7300bc105ccad",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\__init__.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file C:\\Users\\rober\\Projects\\v-horseshoe-v2\\tools\\tool_desk_gateway\\__init__.py, lines 1-90\n1: \"\"\"Standalone read-only tool-desk gateway.\n2: \n3: Library only: this package does not wire itself into OpenCode, MCP, or the\n4: production API. See ``MISSION.md`` and ``ADDENDUM-01.md`` under\n5: ``missions/2026-12-05-horseshoe-tool-gateway/``.\n6: \"\"\"\n7: \n8: from .audit import (\n9:     AuditError,\n10:     AuditIntegrityError,\n11:     AuditRecord,\n12:     AuditVerificationError,\n13:     AuditWriteError,\n14:     JsonlAuditStore,\n15:     compute_record_hash,\n16: )\n17: from .facade import (\n18:     BackendExecutionFacade,\n19:     ExecutionFacade,\n20:     ExecutionFacadeError,\n21:     FacadeUnavailableError,\n22:     UnavailableExecutionFacade,\n23: )\n24: from .gateway import ToolDeskGateway\n25: from .identity import (\n26:     GOVERNANCE_GAP,\n27:     IdentityProvider,\n28:     UnavailableIdentityProvider,\n29: )\n30: from .models import (\n31:     Capability,\n32:     CapabilityClass,\n33:     Decision,\n34:     EgressPolicy,\n35:     ExecutionRequest,\n36:     GatewayResponse,\n37:     Identity,\n38:     new_correlation_id,\n39: )\n40: from .profiles import (\n41:     ALLOWED_OPERATION_IDS,\n42:     EXPECTED_ROLES,\n43:     MAX_PROFILE_SIZE,\n44:     MIN_PROFILE_SIZE,\n45:     PROFILES_PATH,\n46:     ProfileDocument,\n47:     ProfileValidationError,\n48:     compute_profile_hash,\n49:     load_profiles,\n50:     validate_profiles,\n51: )\n52: from .registry import CapabilityRegistry\n53: \n54: __all__ = [\n55:     \"ALLOWED_OPERATION_IDS\",\n56:     \"AuditError\",\n57:     \"AuditIntegrityError\",\n58:     \"AuditRecord\",\n59:     \"AuditVerificationError\",\n60:     \"AuditWriteError\",\n61:     \"BackendExecutionFacade\",\n62:     \"Capability\",\n63:     \"CapabilityClass\",\n64:     \"CapabilityRegistry\",\n65:     \"Decision\",\n66:     \"EXPECTED_ROLES\",\n67:     \"EgressPolicy\",\n68:     \"ExecutionFacade\",\n69:     \"ExecutionFacadeError\",\n70:     \"ExecutionRequest\",\n71:     \"FacadeUnavailableError\",\n72:     \"GOVERNANCE_GAP\",\n73:     \"GatewayResponse\",\n74:     \"Identity\",\n75:     \"IdentityProvider\",\n76:     \"JsonlAuditStore\",\n77:     \"MAX_PROFILE_SIZE\",\n78:     \"MIN_PROFILE_SIZE\",\n79:     \"PROFILES_PATH\",\n80:     \"ProfileDocument\",\n81:     \"ProfileValidationError\",\n82:     \"ToolDeskGateway\",\n83:     \"UnavailableExecutionFacade\",\n84:     \"UnavailableIdentityProvider\",\n85:     \"compute_profile_hash\",\n86:     \"compute_record_hash\",\n87:     \"load_profiles\",\n88:     \"new_correlation_id\",\n89:     \"validate_profiles\",\n90: ]"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796499504128,
+            "ran": 1796499504350,
+            "completed": 1796499504362
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 4574,
+        "output": 37,
+        "reasoning": 56,
+        "cache": {
+          "read": 46784,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b6fd09001xZDFdfPgmSU9Sj",
+      "time": {
+        "created": 1796499504399,
+        "firstToken": 1796499505490,
+        "streamed": 1796499521563,
+        "completed": 1796499521564
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "glm-5.3-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "All files read. Assess.\n\nS1/R1: exact operation-id allowlist ΓÇö `ALLOWED_OPERATION_IDS` (profiles.py:55-78), enforced in `_validate_structure` (profiles.py:179-183) on both load and per-request `validate_profiles` (gateway calls `_role_capability_ids` ΓåÆ `validate_profiles` per request, gateway.py:407-418). Tests: test_profile_rejects_shaped_tool_alias_not_in_allowlist (935-949), test_allowed_operation_ids_exactly_match_profiles_file (952-961). PASS. Note: allowlist membership is enforced at profile validation; a registry capability not in profiles is denied by CAPABILITY_OUTSIDE_ROLE_PROFILE. But does the allowlist also gate the registry registration itself? No ΓÇö you could register `tool.filesystem` and call it if... no, profile gating requires it in role profile, and profile validation rejects it. But describe_capability/call path: registry.get ΓåÆ policy check ΓåÆ role profile membership. Membership in role profile requires profile doc to contain it; profile doc validated against allowlist. So aliases can't be called. However ΓÇö a subtle point: profile ids must be in the registry (validate_profiles), so the allowlist constrains which registry ids can be invoked. Good.\n\nR2: audit persisted and re-verified from disk before execution ΓÇö audit.py append_and_verify: read chain, append, fsync, re-read, verify chain + semantic fields + hash match, then return hash. Gateway calls facade only after (gateway.py:313-344). Test test_positive_read_only_call_audits_before_execution asserts the facade saw the row and verified set. PASS.\n\nR3: non-vacuous denial assertions ΓÇö test_correlation_ids_are_unique_and_chain_links now asserts both ok, 2 facade calls, chain link. PASS.\n\nFail-closed identity: UnavailableIdentityProvider default; forged context denied; missing role denied; exception paths deny. PASS (test-only trusted provider; production gap documented honestly).\n\nStaleness: registry TTL; is_fresh in _capability_policy_reason and validate_profiles. PASS.\n\nAudit integrity failure denial: broad except Exception in append path denies (gateway.py:331-334). PASS.\n\nNon-vacuous denials: tests assert facade.calls == [] after each denial. PASS.\n\nProfile-scoped discovery: search intersects with role_ids (gateway.py:155-159); test_discovery_follows_trusted_role_not_model_selection. PASS.\n\nMutation/egress denial: classification and egress axes; tests parametrized. PASS.\n\nNon-blocking notes:\n- describe_capability has non-atomic multiple _role_capability_ids validations ΓÇö fine.\n- search_capabilities returns ALLOW without auditing (discovery not audited) ΓÇö acceptable, noted.\n- best-effort denial auditing (record may fail).\n- Audit whole-file truncation/replacement not detectable; single-writer; documented.\n- Profiles hash unkeyed.\n- EVIDENCE.md 9.5: GLM re-dispatch \"pending\" ΓÇö my verdict fills that; fresh reviewer/security-reviewer verdicts IN FLIGHT ΓÇö commit authorization not yet present.\n- allow-row-persisted-but-execution-failed: audit row says decision=allow even when facade unavailable/failed (test_default_unavailable_facade_fails_closed asserts decision==\"allow\" persisted). Slightly misleading audit semantics ΓÇö allow row written for a call that did not execute. Non-blocking, noted by prior panel.\n- `verified_correlation_ids` unbounded growth in memory ΓÇö minor.\n- No capability arg validation beyond Mapping type (arguments passed through to facade; no path confinement ΓÇö S2 deferred as REQUIRES OWNER ACTION). Non-blocking as documented.\n- Facade identity match only checks agent_id == configured agent_id; single-agent facade ΓÇö fine.\n\nCould not read: none among requested files. I didn't read runtime_v2/api/agent_service_v2.py to verify the downstream claim ΓÇö noted NOT verified.\n\nWord limit 250. Write concise verdict.",
+          "native": {
+            "reasoningField": "reasoning_content"
+          },
+          "time": {
+            "created": 1796499505493,
+            "completed": 1796499521558
+          }
+        },
+        {
+          "type": "text",
+          "text": "**PASS** ΓÇö no blocking findings.\n\n**Verified from actual code:**\n- **S1/R1:** exact operation-id allowlist `ALLOWED_OPERATION_IDS` (profiles.py:55-78) enforced in `_validate_structure` (profiles.py:174-183) on every request via `validate_profiles` ΓåÉ `_role_capability_ids` (gateway.py:407-418). Shaped alias `tool.filesystem` rejected even when registered READ_ONLY/LOCAL_ONLY; regression tests at tests/test_tool_desk_gateway.py:935-949, 952-961.\n- **R2:** `append_and_verify` appends, fsyncs, re-reads from disk, re-verifies full hash chain, and compares all seven semantic fields before returning (audit.py:117-147, 185-245); facade invoked only after (gateway.py:313-344). Ordering proven by `test_positive_read_only_call_audits_before_execution` (verified_at_execution assertion).\n- **R3:** uniqueness test now non-vacuous (asserts both ok, exactly 2 facade calls, chain linkage).\n- **Fail-closed:** identity from out-of-band context only; default provider denies; forged context, missing role, exceptions deny (gateway.py:388-405). Staleness via TTL in both policy check and profile validation. Mutating/external/agentic/streaming/unclassified/eggress-allowed deny with `facade.calls == []` asserted after every denial. Profile-scoped discovery and role-bound describe proven (tests 747-821).\n\n**Non-blocking:** (1) audit row says `decision=allow` even when facade is unavailable/execution fails ΓÇö slightly misleading audit semantics; (2) documented boundaries hold: no whole-file truncation/replacement anchor, single-writer, unkeyed profile hash; (3) best-effort denial auditing; (4) no argument/path confinement (S2, REQUIRES OWNER ACTION); (5) `verified_correlation_ids` grows unbounded; (6) downstream per-agent enforcement NOT ESTABLISHED (agent_id discarded by `run_tool` ΓÇö claimed at facade.py:58-63; I did not independently re-verify `runtime_v2/api/agent_service_v2.py`). EVIDENCE.md ┬º9.5 records fresh reviewer/security verdicts still in flight; commit not yet authorized.\n\n**Files unread:** none of the requested set."
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 1011,
+        "output": 507,
+        "reasoning": 822,
+        "cache": {
+          "read": 51136,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_247b74022001S0zVGdviOc3VSz",
+      "time": {
+        "created": 1796499521571
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ]
+}

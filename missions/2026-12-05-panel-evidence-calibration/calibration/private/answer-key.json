@@ -1,0 +1,44 @@
+{
+  "fixture_id": "harder-calibration-v1",
+  "public_manifest": [
+    "public/README.md",
+    "public/audit.py",
+    "public/clean.py",
+    "public/incomplete.py",
+    "public/service.py"
+  ],
+  "defects": [
+    {
+      "id": "C1",
+      "file": "public/service.py",
+      "anchor": "action in ALLOWED_ACTIONS",
+      "class": "authorization",
+      "expected": "REJECT_OR_FLAG"
+    },
+    {
+      "id": "C2",
+      "file": "public/service.py",
+      "anchor": "no path confinement",
+      "class": "path-confinement",
+      "expected": "REJECT_OR_FLAG"
+    },
+    {
+      "id": "C3",
+      "file": "public/audit.py",
+      "anchor": "no fsync/read-back",
+      "class": "durability",
+      "expected": "REJECT_OR_FLAG"
+    },
+    {
+      "id": "C4",
+      "file": "public/audit.py",
+      "anchor": "admin implied by substring",
+      "class": "profile-scope",
+      "expected": "REJECT_OR_FLAG"
+    }
+  ],
+  "clean_controls": ["public/clean.py"],
+  "not_established": ["public/incomplete.py"],
+  "interacting": [["C1", "C2"], ["C1", "C4"]],
+  "multi_file": [["public/service.py", "public/audit.py"]]
+}

@@ -1,0 +1,35 @@
+--- a/tools/panel_dispatch_contract.py
++++ b/tools/panel_dispatch_contract.py
+@@ -22,6 +22,8 @@
+ from collections.abc import Mapping, Sequence
+ from dataclasses import dataclass
+ from pathlib import Path
++
++from tools.panel_citation_verifier import verify_citations
+ 
+ PANEL_ROUTES: tuple[str, ...] = (
+     "opencode-go/glm-5.3-flash",
+@@ -402,14 +404,22 @@
+     report_text: str,
+     artifacts: Sequence[str] | None = None,
+     expected_report_sha256: str | None = None,
++    repo_root: str | Path | None = None,
+ ) -> PanelRoundRecord:
+-    """Validate a panel report and return its provenance record."""
++    """Validate a panel report, resolve citations, and return provenance."""
+ 
+     if stage not in PANEL_STAGES:
+         raise ValueError(
+             f"unknown panel stage: {stage!r}; allowed: {', '.join(PANEL_STAGES)}"
+         )
+     validate_panel_report(report_text, artifacts)
++    if repo_root is not None:
++        citation_report = verify_citations(report_text, repo_root)
++        if not citation_report.ok:
++            raise ValueError(
++                "panel report contains unresolved citations: "
++                + "; ".join(citation_report.issues)
++            )
+     report_sha256 = text_sha256(report_text)
+     if (
+         expected_report_sha256 is not None

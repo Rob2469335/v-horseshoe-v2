@@ -1,0 +1,992 @@
+{
+  "info": {
+    "id": "ses_db7b71582ffeJCRu957aHj01rS",
+    "parentID": "ses_db84f7ea6ffeus1r7p5MnXQcNO",
+    "projectID": "669aab0947fb9c6289963d1493b2dcb02beba24a",
+    "agent": "architect",
+    "model": {
+      "id": "qwen3.8-flash",
+      "providerID": "opencode-go",
+      "variant": "default"
+    },
+    "cost": 0,
+    "tokens": {
+      "input": 48,
+      "output": 8130,
+      "reasoning": 0,
+      "cache": {
+        "read": 217164,
+        "write": 42272
+      }
+    },
+    "outcome": "succeeded",
+    "time": {
+      "created": 1796509068849,
+      "updated": 1796509163562,
+      "busy": 1796509069081,
+      "idle": 1796509163608
+    },
+    "title": "Panel verifier Qwen",
+    "location": {
+      "directory": "C:\\Users\\rober\\Projects\\v-horseshoe-v2"
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_24848ee55001r64vHnFdCG5a08",
+      "time": {
+        "created": 1796509069505
+      },
+      "text": "You are a subagent spawned by another session.\nExact-route panel review, Qwen. Read-only; no edits, no tests run, no credentials.\n\nRead:\n- missions/2026-12-05-panel-evidence-calibration/MISSION.md\n- missions/2026-12-05-panel-evidence-calibration/citation_verifier.py\n- missions/2026-12-05-panel-evidence-calibration/correlation_tripwire.py\n- missions/2026-12-05-panel-evidence-calibration/calibration_harness.py\n- missions/2026-12-05-panel-evidence-calibration/calibration/public/ (public files only)\n- tests/test_panel_evidence_citation_verifier.py\n- tests/test_panel_correlation_tripwire.py\n- tests/test_panel_calibration_harness.py\n- tools/panel_dispatch_contract.py (protected; read only)\n\nDo NOT read calibration/private/answer-key.json. Do not evaluate models or claim statistical independence.\n\nAudit enforceability and integration: what can be wired into the protected contract without authorization, what must remain a proposed patch, how to preserve existing 60 tests, and what owner decisions are required. Check citation syntax/path safety and calibration boundary claims. Cover exactly: ## INDEPENDENTLY VERIFIED / ## ATTEMPTED BREAKS / ## ASSUMPTIONS CHALLENGED / ## COULD NOT VERIFY / ## DISAGREEMENTS. Max 600 words. Advisory only.",
+      "type": "user"
+    },
+    {
+      "id": "msg_24848f1ae001t6sSKsH2YFnYcW",
+      "time": {
+        "created": 1796509069761,
+        "firstToken": 1796509071126,
+        "streamed": 1796509074554,
+        "completed": 1796509074794
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "qwen3.8-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Let's start by reading the specified files first. This is a read-only panel review task. I need to audit the enforceability and integration of the mission file.\n\nFiles to read:\n- missions/2026-12-05-panel-evidence-calibration/MISSION.md\n- missions/2026-12-05-panel-evidence-calibration/citation_verifier.py\n- missions/2026-12-05-panel-evidence-calibration/correlation_tripwire.py\n- missions/2026-12-05-panel-evidence-calibration/calibration_harness.py\n- missions/2026-12-05-panel-evidence-calibration/calibration/public/ (public files only)\n- tests/test_panel_evidence_citation_verifier.py\n- tests/test_panel_correlation_tripwire.py\n- tests/test_panel_calibration_harness.py\n- tools/panel_dispatch_contract.py (protected, read-only)\n\nDo NOT read calibration/private/answer-key.json.\n\nThe output must accurately cover the following: ## INDEPENDENTLY VERIFIED / ## ATTEMPTED BREAKS / ## ASSUMPTIONS CHALLENGED / ## COULD NOT VERIFY / ## DISAGREEMENTS. Maximum 600 words.\n\nLet's read the files in parallel.",
+          "native": {
+            "signature": ""
+          },
+          "time": {
+            "created": 1796509071130,
+            "completed": 1796509072945
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_d5d0388a77534f508c90b2ca",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/MISSION.md"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/MISSION.md, lines 1-315\n1: # MISSION: Resume Panel Upgrade ΓÇö Evidence Verification and Calibration\n2: \n3: ## FIRST ACTION\n4: \n5: Save this complete mission to:\n6: \n7: `missions/2026-12-05-panel-evidence-calibration/MISSION.md`\n8: \n9: Read it back and report:\n10: - Repository-relative and absolute path.\n11: - UTF-8 byte size.\n12: - Line count.\n13: - Full SHA-256.\n14: - Confirmation that the saved file matches this mission.\n15: \n16: Then STOP and wait for `/goal`.\n17: \n18: Do not begin research or implementation before receiving `/goal`.\n19: \n20: ---\n21: \n22: ## OBJECTIVE\n23: \n24: Resume the existing panel-upgrade mission independently of the OAEP Hyper-V pilot.\n25: \n26: The panel must become better at:\n27: \n28: 1. Independently finding defects.\n29: 2. Challenging evidence rather than accepting assertions.\n30: 3. Identifying reviewer agreement that lacks independent justification.\n31: 4. Measuring actual model performance under harder, controlled conditions.\n32: \n33: The panel remains advisory. Deterministic tests and explicit owner authorization remain authoritative.\n34: \n35: **Do not make panel-upgrade progress conditional on OAEP pilot completion.** Continue plain-code research, tests, calibration, and proposed improvements independently. OAEP isolation and tool-access work may proceed on its own track.\n36: \n37: ## AUTHORIZATION BOUNDARIES\n38: \n39: Authorization is limited to plain code, tests, research, and proposed diffs.\n40: \n41: You may create and modify files only inside:\n42: - `missions/2026-12-05-panel-evidence-calibration/`\n43: - `tests/`\n44: \n45: Existing protected files may be read for research but not modified.\n46: \n47: Proposed changes to protected files must be saved as separate reviewable patches inside the mission directory.\n48: \n49: The following restrictions are mandatory:\n50: \n51: - No writes to `.opencode/**`.\n52: - No writes to `AGENTS.md`.\n53: - No writes to `skills/**`.\n54: - Do not modify the existing panel contract without explicit authorization.\n55: - Do not read, print, hash, copy, move, or modify credential files or credential values.\n56: - No host or Hyper-V commands.\n57: - No token operations or environment changes.\n58: - No Git staging, commit, push, reset, rebase, stash, or clean.\n59: - Preserve all existing panel evidence, calibration results, session IDs, and original Qwen attempts.\n60: - Do not overwrite, replace, or silently discard previous attempts or reports.\n61: - Do not claim implementation or verification that has not actually occurred.\n62: \n63: If a required change falls outside these boundaries, prepare a proposal and identify the required owner authorization. Do not perform the change.\n64: \n65: ## DISPATCH AND MODEL-PARTICIPATION RULES\n66: \n67: Before every model dispatch:\n68: \n69: 1. Verify that the exact requested route is available.\n70: 2. Use the configured four-model panel without silent substitutions.\n71: 3. Record requested model identity and actual served model identity.\n72: 4. Record session IDs and dispatch outcomes.\n73: 5. Preserve original prompts, attempts, outputs, and relevant evidence.\n74: 6. Distinguish unavailable routes, failed dispatches, refusals, incomplete responses, and useful findings.\n75: \n76: Use local Qwen first for eligible engineering attempts.\n77: \n78: Preserve and report its original attempt, including refusal, failure, delay, or useful findings. Do not replace an unsuccessful first attempt with a later result and present the later result as the original.\n79: \n80: Do not fabricate model participation, tool use, route availability, capability, or evidence.\n81: \n82: A model's assertion that it inspected something is not proof that it did. Where possible, corroborate participation and evidence through deterministic records.\n83: \n84: ## OBJECTIVE 1 ΓÇö DETERMINISTIC CITATION VERIFIER\n85: \n86: Build a deterministic verifier that checks whether evidence citations resolve to actual repository evidence.\n87: \n88: At minimum, verify:\n89: \n90: - Cited files exist.\n91: - Cited line ranges exist.\n92: - Line ranges are valid and within file boundaries.\n93: - Referenced text or evidence anchors resolve.\n94: - Referenced hashes and versions match where applicable.\n95: - Missing, stale, malformed, or out-of-range citations fail validation.\n96: \n97: Create negative tests covering:\n98: \n99: 1. Fabricated citation such as `gateway.py:999999`.\n100: 2. Citation to a deleted or nonexistent file.\n101: 3. Invalid or reversed line ranges.\n102: 4. Stale file hash.\n103: 5. Citation to a different version of a file.\n104: 6. Malformed citation syntax.\n105: 7. Evidence anchor that no longer exists.\n106: \n107: The verifier must distinguish two separate questions:\n108: \n109: **Deterministic resolution:** Does the cited evidence exist, and does the reference resolve to the claimed location and version?\n110: \n111: **Semantic support:** Does that evidence actually support the associated claim?\n112: \n113: The deterministic verifier may establish the first. It must not claim to establish the second merely because a file and line range resolve.\n114: \n115: Semantic support remains an independent review responsibility.\n116: \n117: Report exactly what the verifier establishes and what remains outside its capability.\n118: \n119: ## OBJECTIVE 2 ΓÇö REVIEWER-CORRELATION TRIP-WIRE\n120: \n121: Develop a trip-wire that detects suspicious reviewer agreement.\n122: \n123: The purpose is to identify agreement without independent justification, not to force reviewers to disagree.\n124: \n125: Test at least these cases:\n126: \n127: 1. Four identical `PASS` reports with no meaningful notes.\n128: 2. Near-identical reports with superficial wording changes.\n129: 3. Identical unsupported claims repeated across reviewers.\n130: 4. Legitimately identical conclusions supported by different evidence.\n131: 5. Reports that explicitly challenge or refute another reviewer's findings.\n132: 6. Different conclusions supported by independently resolved evidence.\n133: \n134: The trip-wire must:\n135: \n136: - Identify suspicious similarities in findings, reasoning, evidence references, and unsupported assertions.\n137: - Distinguish shared conclusions from shared justification.\n138: - Recognize when reviewers independently reach the same conclusion using different evidence.\n139: - Preserve all underlying reviewer reports and evidence.\n140: - Produce an explicit review warning rather than automatically rejecting a panel result.\n141: \n142: Do not claim statistical independence from textual differences alone.\n143: \n144: Document the limits of the detector, including false positives and cases it cannot reliably distinguish.\n145: \n146: ## OBJECTIVE 3 ΓÇö HARDER CALIBRATION\n147: \n148: Improve the existing calibration beyond the current five-seed floor test.\n149: \n150: Create controlled calibration fixtures that include:\n151: \n152: - Interacting defects.\n153: - Multi-file defects.\n154: - Multi-source evidence requirements.\n155: - Clean controls with no defect.\n156: - Hidden holdout fixtures.\n157: - Repeated trials.\n158: - False-positive opportunities.\n159: - Cases where the correct answer is `NOT ESTABLISHED`.\n160: \n161: Answer keys must not be accessible to reviewers during evaluation.\n162: \n163: Do not rely on obscure filenames as a substitute for access control.\n164: \n165: Test the actual filesystem, tool, and permission boundary used to protect answers.\n166: \n167: For each evaluation, record:\n168: \n169: - Fixture identity.\n170: - Access permissions.\n171: - Enforcement mechanism.\n172: - Negative-test results.\n173: - Whether answer-key access was prevented.\n174: - Number of trials.\n175: - Sample size.\n176: - Findings and misses.\n177: - False positives.\n178: - Unsupported claims.\n179: - Evidence quality.\n180: - Reproducibility limitations.\n181: \n182: Test whether the answer-key boundary actually works. A documented intention or a hidden filename is not proof of enforcement.\n183: \n184: Use repeated trials where appropriate. Report sample-size limitations and avoid unsupported statistical significance claims.\n185: \n186: Do not describe a fixture as hidden or blind unless the access boundary was actually tested.\n187: \n188: ## OBJECTIVE 4 ΓÇö MODEL COMPARISON\n189: \n190: Compare model performance using evidence-backed measures only.\n191: \n192: Report:\n193: \n194: - Unique valid findings.\n195: - Findings shared across models.\n196: - Shared misses.\n197: - False positives.\n198: - Unsupported claims.\n199: - Evidence quality.\n200: - Citation-resolution quality.\n201: - Reproducibility.\n202: - Performance on clean controls.\n203: - Performance on interacting and multi-file defects.\n204: - Correct use of `NOT ESTABLISHED`.\n205: \n206: Do not assign model specialties, rankings, or superiority without sufficient evidence.\n207: \n208: The existing five-seed calibration remains a floor test, not a model ranking.\n209: \n210: Do not treat repeated identical findings as multiple independent discoveries without examining their evidence and provenance.\n211: \n212: Distinguish:\n213: \n214: - A finding that is correct.\n215: - A finding supported by resolving evidence.\n216: - A finding independently reproduced.\n217: - A finding that remains unverified.\n218: \n219: ## OBJECTIVE 5 ΓÇö PRESERVE EXISTING PANEL WORK\n220: \n221: Preserve the existing implementation and its evidence.\n222: \n223: Protected existing work includes:\n224: \n225: - `tools/panel_dispatch_contract.py`\n226: - Its 60 contract tests.\n227: - Blind-review and refutation stages.\n228: - Five-section report requirements.\n229: - Existing calibration fixtures and results.\n230: - Existing panel reports and session IDs.\n231: - Availability-first panel skill.\n232: - Compensation matrix.\n233: \n234: Do not modify protected files without explicit authorization.\n235: \n236: Read and assess the existing work before proposing changes. Avoid duplicating functionality that is already implemented and tested.\n237: \n238: Where improvements require changes to protected files, create separate, reviewable proposed patches inside:\n239: \n240: `missions/2026-12-05-panel-evidence-calibration/`\n241: \n242: Clearly identify the target file, relevant lines, proposed behavior, rationale, tests, and authorization required.\n243: \n244: Preserve the distinction between existing proven behavior and proposed future enforcement.\n245: \n246: ## REQUIRED DELIVERABLES\n247: \n248: Produce the following, to the extent authorized and supported by evidence:\n249: \n250: 1. Deterministic citation verifier and tests.\n251: 2. Reviewer-correlation trip-wire and tests.\n252: 3. Harder calibration fixtures.\n253: 4. Hidden-answer access-control tests.\n254: 5. Repeated-trial results.\n255: 6. Evidence-based model comparison report.\n256: 7. Proposed diffs for protected panel files.\n257: 8. Exact file-and-line evidence.\n258: 9. Artifact hashes.\n259: 10. Verdict-first final report.\n260: \n261: For each deliverable, distinguish:\n262: \n263: - Implemented behavior.\n264: - Tests actually executed.\n265: - Static checks actually performed.\n266: - Results that were independently reproduced.\n267: - Proposed changes not yet applied.\n268: - Work blocked by authorization or missing capabilities.\n269: \n270: Use these evidence labels consistently:\n271: \n272: - **PROVEN** ΓÇö directly demonstrated by reproducible evidence.\n273: - **SUPPORTED** ΓÇö evidence supports the claim but does not fully establish it.\n274: - **NOT ESTABLISHED** ΓÇö evidence is insufficient or the test was not performed.\n275: - **GOVERNANCE GAP** ΓÇö required authority, enforcement, or ownership is missing.\n276: - **REQUIRES OWNER ACTION/AUTHORIZATION** ΓÇö work cannot proceed within current boundaries.\n277: \n278: Never convert a proposal, static inspection, model assertion, or unexecuted test into a proven result.\n279: \n280: ## FINAL REPORT REQUIREMENTS\n281: \n282: Begin with a concise verdict.\n283: \n284: Report:\n285: \n286: 1. What was already present before this mission.\n287: 2. What was newly implemented.\n288: 3. What tests were actually executed and their exact results.\n289: 4. What was independently reproduced.\n290: 5. What remains unverified or not established.\n291: 6. Whether reviewer correlation was detected and how it was handled.\n292: 7. Whether hidden-answer access control was actually enforced and tested.\n293: 8. What the model comparison can and cannot establish.\n294: 9. Protected-file changes proposed but not applied.\n295: 10. Outstanding governance gaps and owner actions.\n296: 11. Exact evidence paths, line references, and artifact hashes.\n297: \n298: Preserve the original model attempts and session evidence.\n299: \n300: Do not claim the panel is production-ready, statistically independent, or objectively ranked unless the evidence actually establishes those claims.\n301: \n302: ## COMPLETION BOUNDARY\n303: \n304: This mission does not authorize:\n305: \n306: - Changes to protected panel files.\n307: - Changes to `.opencode/**`, `AGENTS.md`, or `skills/**`.\n308: - Credential or token operations.\n309: - Host or Hyper-V operations.\n310: - OAEP pilot execution.\n311: - Git staging, commits, pushes, or history modification.\n312: \n313: No commit or push.\n314: \n315: The mission is complete only when the deliverables and their verification status are reported honestly. Unfinished work must remain explicitly unfinished."
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509072950,
+            "ran": 1796509073207,
+            "completed": 1796509073267
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_79fd3daf095b4734b703a7a0",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/citation_verifier.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/citation_verifier.py, lines 1-178\n1: \"\"\"Deterministic citation resolution for panel reports.\n2: \n3: This module answers only: does a cited path/line range exist, is it inside the repository,\n4: does an optional anchor occur there, and does an optional expected file hash match?\n5: It does NOT establish that the cited text supports the associated claim.\n6: Semantic support remains an independent reviewer responsibility.\n7: \"\"\"\n8: \n9: from __future__ import annotations\n10: \n11: import hashlib\n12: import re\n13: from dataclasses import dataclass, field\n14: from pathlib import Path\n15: from typing import Mapping\n16: \n17: CITATION_RE = re.compile(\n18:     r\"(?<![\\w])\"\n19:     r\"(?P<file>[\\w./\\\\-]+\\.\\w+)\"\n20:     r\":(?P<start>\\d+)\"\n21:     r\"(?:-(?P<end>\\d+))?\"\n22:     r\"(?:#(?P<anchor>[^\\s`'\\\"<>]+))?\"\n23: )\n24: CANDIDATE_RE = re.compile(r\"(?<![\\w])(?P<file>[\\w./\\\\-]+\\.\\w+):(?P<tail>[^\\s`'\\\"<>]*)\")\n25: _VALID_TAIL = re.compile(r\"\\d+(?:-\\d+)?(?:#[^\\s`'\\\"<>]+)?\")\n26: \n27: \n28: @dataclass(frozen=True)\n29: class Citation:\n30:     path: str\n31:     start: int\n32:     end: int\n33:     anchor: str | None\n34:     raw: str\n35: \n36: \n37: @dataclass\n38: class ResolvedCitation:\n39:     citation: Citation\n40:     exists: bool\n41:     line_count: int\n42:     excerpt: str | None\n43:     file_sha256: str | None\n44:     issues: list[str] = field(default_factory=list)\n45: \n46:     @property\n47:     def resolved(self) -> bool:\n48:         return self.exists and not self.issues\n49: \n50: \n51: @dataclass\n52: class CitationReport:\n53:     citations: list[ResolvedCitation] = field(default_factory=list)\n54:     malformed: list[str] = field(default_factory=list)\n55: \n56:     @property\n57:     def ok(self) -> bool:\n58:         return not self.malformed and all(item.resolved for item in self.citations)\n59: \n60:     @property\n61:     def issues(self) -> list[str]:\n62:         result = list(self.malformed)\n63:         for item in self.citations:\n64:             result.extend(f\"{item.citation.raw}: {issue}\" for issue in item.issues)\n65:         return result\n66: \n67: \n68: def parse_citations(text: str) -> tuple[list[Citation], list[str]]:\n69:     citations: list[Citation] = []\n70:     malformed: list[str] = []\n71:     valid_raw: set[str] = set()\n72:     for match in CITATION_RE.finditer(text):\n73:         start = int(match.group(\"start\"))\n74:         end = int(match.group(\"end\") or match.group(\"start\"))\n75:         path = match.group(\"file\").replace(\"\\\\\", \"/\")\n76:         if path.startswith(\"./\"):\n77:             path = path[2:]\n78:         citations.append(\n79:             Citation(\n80:                 path=path,\n81:                 start=start,\n82:                 end=end,\n83:                 anchor=match.group(\"anchor\"),\n84:                 raw=match.group(0),\n85:             )\n86:         )\n87:         valid_raw.add(match.group(0))\n88:     for match in CANDIDATE_RE.finditer(text):\n89:         raw = match.group(0)\n90:         if raw in valid_raw:\n91:             continue\n92:         tail = match.group(\"tail\")\n93:         if not _VALID_TAIL.fullmatch(tail):\n94:             malformed.append(raw)\n95:     return citations, malformed\n96: \n97: \n98: def _inside(root: Path, candidate: Path) -> bool:\n99:     try:\n100:         candidate.resolve().relative_to(root.resolve())\n101:         return True\n102:     except ValueError:\n103:         return False\n104: \n105: \n106: def _resolve_one(\n107:     citation: Citation,\n108:     repo_root: Path,\n109:     *,\n110:     expected_hashes: Mapping[str, str] | None,\n111:     anchors: Mapping[str, str] | None,\n112: ) -> ResolvedCitation:\n113:     issues: list[str] = []\n114:     if citation.start < 1 or citation.end < 1:\n115:         issues.append(\"line numbers must be >= 1\")\n116:     if citation.start > citation.end:\n117:         issues.append(\"reversed line range\")\n118:     relative = Path(citation.path)\n119:     if relative.is_absolute():\n120:         issues.append(\"absolute path is not allowed\")\n121:         return ResolvedCitation(citation, False, 0, None, None, issues)\n122:     if \"..\" in relative.parts:\n123:         issues.append(\"path traversal is not allowed\")\n124:         return ResolvedCitation(citation, False, 0, None, None, issues)\n125:     path = repo_root / relative\n126:     if not _inside(repo_root, path):\n127:         issues.append(\"path escapes the repository root\")\n128:         return ResolvedCitation(citation, False, 0, None, None, issues)\n129:     if not path.is_file():\n130:         issues.append(\"file does not exist\")\n131:         return ResolvedCitation(citation, False, 0, None, None, issues)\n132: \n133:     raw = path.read_bytes()\n134:     sha = hashlib.sha256(raw).hexdigest()\n135:     text = raw.decode(\"utf-8\", errors=\"replace\")\n136:     lines = text.splitlines()\n137:     line_count = len(lines)\n138:     if citation.end > line_count:\n139:         issues.append(f\"line range end {citation.end} exceeds file lines {line_count}\")\n140:     if citation.start > line_count:\n141:         issues.append(f\"line start {citation.start} exceeds file lines {line_count}\")\n142:     excerpt = None\n143:     if not issues:\n144:         excerpt = \"\\n\".join(lines[citation.start - 1 : citation.end])\n145:     if expected_hashes:\n146:         key = citation.path\n147:         expected = expected_hashes.get(key) or expected_hashes.get(key.replace(\"/\", \"\\\\\"))\n148:         if expected and expected.lower() != sha.lower():\n149:             issues.append(\"file hash does not match the expected version\")\n150:     anchor = citation.anchor or (anchors or {}).get(citation.raw)\n151:     if anchor:\n152:         haystack = excerpt if excerpt is not None else \"\\n\".join(lines)\n153:         if anchor not in haystack:\n154:             issues.append(\"evidence anchor does not occur in the cited lines\")\n155:     return ResolvedCitation(citation, True, line_count, excerpt, sha, issues)\n156: \n157: \n158: def verify_citations(\n159:     text: str,\n160:     repo_root: str | Path,\n161:     *,\n162:     expected_hashes: Mapping[str, str] | None = None,\n163:     anchors: Mapping[str, str] | None = None,\n164: ) -> CitationReport:\n165:     \"\"\"Resolve citations deterministically; do not assess semantic support.\"\"\"\n166: \n167:     citations, malformed = parse_citations(text)\n168:     root = Path(repo_root)\n169:     resolved = [\n170:         _resolve_one(\n171:             citation,\n172:             root,\n173:             expected_hashes=expected_hashes,\n174:             anchors=anchors,\n175:         )\n176:         for citation in citations\n177:     ]\n178:     return CitationReport(citations=resolved, malformed=malformed)"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509073211,
+            "ran": 1796509073563,
+            "completed": 1796509073661
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_8b9d3ad6721949bc83b7d84d",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/correlation_tripwire.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/correlation_tripwire.py, lines 1-193\n1: \"\"\"Reviewer-correlation trip-wire.\n2: \n3: Warns when reviewers appear to agree without independent justification. It is a textual\n4: similarity heuristic, not a statistical independence test. A warning routes the reports to\n5: human/reviewer inspection; it never rejects or overrides a panel result.\n6: \"\"\"\n7: \n8: from __future__ import annotations\n9: \n10: import re\n11: from dataclasses import dataclass, field\n12: from difflib import SequenceMatcher\n13: \n14: SECTIONS = (\n15:     \"INDEPENDENTLY VERIFIED\",\n16:     \"ATTEMPTED BREAKS\",\n17:     \"ASSUMPTIONS CHALLENGED\",\n18:     \"COULD NOT VERIFY\",\n19:     \"DISAGREEMENTS\",\n20: )\n21: _EMPTY_WORDS = {\"none\", \"n/a\", \"na\", \"nothing\", \"no notes\", \"not established\", \"no\"}\n22: _REFUTE_RE = re.compile(\n23:     r\"\\b(refute|refuted|refutation|disagree|disagreement|contradict|contradicts|\"\n24:     r\"wrong|unsupported|not supported|challenge|challenged)\\b\",\n25:     re.IGNORECASE,\n26: )\n27: _CITATION_RE = re.compile(r\"[\\w./\\\\-]+\\.\\w+:\\d+\")\n28: \n29: \n30: @dataclass(frozen=True)\n31: class Report:\n32:     name: str\n33:     text: str\n34: \n35: \n36: @dataclass\n37: class TripwireResult:\n38:     warning: bool\n39:     reasons: list[str] = field(default_factory=list)\n40:     pairwise_similarity: list[tuple[str, str, float]] = field(default_factory=list)\n41:     shared_unsupported_claims: list[str] = field(default_factory=list)\n42:     independent_pairs: list[tuple[str, str]] = field(default_factory=list)\n43:     refutations: list[str] = field(default_factory=list)\n44: \n45:     @property\n46:     def verdict(self) -> str:\n47:         return \"WARN\" if self.warning else \"NO_WARNING\"\n48: \n49: \n50: def _sections(text: str) -> dict[str, str]:\n51:     bodies = {section: [] for section in SECTIONS}\n52:     current: str | None = None\n53:     for line in text.splitlines():\n54:         stripped = line.strip()\n55:         heading = next(\n56:             (section for section in SECTIONS if stripped == f\"## {section}\"), None\n57:         )\n58:         if heading:\n59:             current = heading\n60:             continue\n61:         if current:\n62:             bodies[current].append(line)\n63:     return {section: \"\\n\".join(lines).strip() for section, lines in bodies.items()}\n64: \n65: \n66: def _verdict(text: str) -> str:\n67:     matches = re.findall(r\"\\b(PASS|FAIL)\\b\", text, re.IGNORECASE)\n68:     if not matches:\n69:         return \"NOT_ESTABLISHED\"\n70:     return matches[0].upper()\n71: \n72: \n73: def _normalize(text: str) -> str:\n74:     text = re.sub(r\"`[^`]*`\", \" \", text.lower())\n75:     text = re.sub(r\"[^a-z0-9\\s]\", \" \", text)\n76:     return \" \".join(text.split())\n77: \n78: \n79: def _words(text: str) -> list[str]:\n80:     return [word for word in _normalize(text).split() if word]\n81: \n82: \n83: def _meaningful(body: str) -> bool:\n84:     words = [word for word in _words(body) if word not in _EMPTY_WORDS]\n85:     return len(words) >= 3\n86: \n87: \n88: def _claims(text: str) -> set[str]:\n89:     claims = set()\n90:     for line in text.splitlines():\n91:         stripped = line.strip()\n92:         if stripped.startswith((\"-\", \"*\")):\n93:             claim = re.sub(r\"\\s+\", \" \", stripped.lstrip(\"-* \").strip().lower())\n94:             if claim and len(claim.split()) >= 2:\n95:                 claims.add(claim)\n96:     return claims\n97: \n98: \n99: def detect_correlation(reports: list[Report]) -> TripwireResult:\n100:     \"\"\"Return a warning plus reasons; never rejects the reports.\"\"\"\n101: \n102:     result = TripwireResult(warning=False)\n103:     sections = {report.name: _sections(report.text) for report in reports}\n104:     verdicts = {report.name: _verdict(report.text) for report in reports}\n105:     normalized = {report.name: \" \".join(_words(report.text)) for report in reports}\n106: \n107:     citations = {\n108:         report.name: set(_CITATION_RE.findall(report.text)) for report in reports\n109:     }\n110:     all_pass = bool(reports) and all(v == \"PASS\" for v in verdicts.values())\n111:     notes_empty = all(\n112:         not _meaningful(sections[name][\"COULD NOT VERIFY\"])\n113:         and not _meaningful(sections[name][\"DISAGREEMENTS\"])\n114:         for name in sections\n115:     )\n116:     citations_present = {name: bool(values) for name, values in citations.items()}\n117:     if all_pass and notes_empty:\n118:         names_for_check = list(citations)\n119:         independent = bool(names_for_check) and all(\n120:             citations[left]\n121:             and citations[right]\n122:             and citations[left] != citations[right]\n123:             for i, left in enumerate(names_for_check)\n124:             for right in names_for_check[i + 1 :]\n125:         )\n126:         if not independent:\n127:             result.warning = True\n128:             result.reasons.append(\"all PASS with no meaningful notes\")\n129: \n130:     names = [report.name for report in reports]\n131:     for i, left in enumerate(names):\n132:         for right in names[i + 1 :]:\n133:             ratio = SequenceMatcher(\n134:                 None, normalized[left], normalized[right]\n135:             ).ratio()\n136:             result.pairwise_similarity.append((left, right, round(ratio, 3)))\n137:             if ratio >= 0.90 and verdicts[left] == verdicts[right]:\n138:                 if (\n139:                     citations[left]\n140:                     and citations[right]\n141:                     and citations[left] != citations[right]\n142:                 ):\n143:                     result.independent_pairs.append((left, right))\n144:                     result.reasons.append(\n145:                         f\"same conclusion with different citations: {left}/{right}\"\n146:                     )\n147:                 else:\n148:                     result.warning = True\n149:                     result.reasons.append(\n150:                         f\"near-identical reports: {left}/{right} similarity {ratio:.2f}\"\n151:                     )\n152:             elif (\n153:                 ratio < 0.50\n154:                 and verdicts[left] == verdicts[right]\n155:                 and citations_present[left]\n156:                 and citations_present[right]\n157:             ):\n158:                 result.independent_pairs.append((left, right))\n159: \n160:     claim_counts: dict[str, list[str]] = {}\n161:     for report in reports:\n162:         for claim in _claims(report.text):\n163:             if not _CITATION_RE.search(claim):\n164:                 claim_counts.setdefault(claim, []).append(report.name)\n165:     shared = [\n166:         claim\n167:         for claim, owners in claim_counts.items()\n168:         if len(owners) >= 3 and len(set(owners)) >= 3\n169:     ]\n170:     if shared:\n171:         result.warning = True\n172:         result.shared_unsupported_claims = sorted(shared)\n173:         result.reasons.append(\"shared unsupported claim repeated by >=3 reviewers\")\n174: \n175:     for name, body in sections.items():\n176:         if _REFUTE_RE.search(body.get(\"DISAGREEMENTS\", \"\")):\n177:             result.refutations.append(name)\n178:     if result.refutations:\n179:         # A genuine refutation is not consensus; preserve the warning only for the\n180:         # independent no-notes signal, and record the challenge explicitly.\n181:         result.reasons.append(\n182:             \"refutation/challenge recorded by: \" + \", \".join(result.refutations)\n183:         )\n184:         if not (all_pass and notes_empty):\n185:             result.warning = False\n186: \n187:     if not result.warning and all(\n188:         verdicts[left] == verdicts[right] for left, right in result.independent_pairs\n189:     ):\n190:         result.reasons.append(\n191:             \"same conclusion with different citations/evidence (not flagged)\"\n192:         )\n193:     return result"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509073574,
+            "ran": 1796509073815,
+            "completed": 1796509073971
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_959146de67f94005ab36f41a",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration_harness.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/calibration_harness.py, lines 1-66\n1: \"\"\"Calibration fixture harness.\n2: \n3: The harness exposes only ``public/`` artifacts to a reviewer. It does NOT enforce an OS\n4: permission boundary: the answer key lives in the same user-readable repository tree. The\n5: access-control test records that limitation; it must not be described as hidden/blind.\n6: \"\"\"\n7: \n8: from __future__ import annotations\n9: \n10: import hashlib\n11: import os\n12: from pathlib import Path\n13: \n14: HERE = Path(__file__).resolve().parent\n15: PUBLIC_DIR = HERE / \"calibration\" / \"public\"\n16: PRIVATE_DIR = HERE / \"calibration\" / \"private\"\n17: ANSWER_KEY = PRIVATE_DIR / \"answer-key.json\"\n18: \n19: \n20: def public_artifacts() -> list[str]:\n21:     \"\"\"Return repo-relative public paths; never the private answer key.\"\"\"\n22: \n23:     return sorted(\n24:         str(path.relative_to(HERE)).replace(\"\\\\\", \"/\")\n25:         for path in PUBLIC_DIR.rglob(\"*\")\n26:         if path.is_file()\n27:     )\n28: \n29: \n30: def safe_public_path(relative: str) -> Path:\n31:     \"\"\"Resolve a reviewer path inside public/, rejecting traversal/absolute/private.\"\"\"\n32: \n33:     candidate = Path(relative)\n34:     if candidate.is_absolute() or \"..\" in candidate.parts:\n35:         raise ValueError(\"citation path must be relative and traversal-free\")\n36:     resolved = (PUBLIC_DIR / candidate).resolve()\n37:     try:\n38:         resolved.relative_to(PUBLIC_DIR.resolve())\n39:     except ValueError as exc:\n40:         raise ValueError(\"citation path escapes the public fixture\") from exc\n41:     if not resolved.is_file():\n42:         raise ValueError(\"public fixture file does not exist\")\n43:     return resolved\n44: \n45: \n46: def manifest_sha256() -> str:\n47:     lines = []\n48:     for relative in public_artifacts():\n49:         path = HERE / relative\n50:         digest = hashlib.sha256(path.read_bytes()).hexdigest()\n51:         lines.append(f\"{digest}  {relative}\")\n52:     return hashlib.sha256(\"\\n\".join(lines).encode(\"utf-8\")).hexdigest()\n53: \n54: \n55: def access_control_status() -> dict[str, object]:\n56:     \"\"\"Metadata-only status; does not read the answer key contents.\"\"\"\n57: \n58:     return {\n59:         \"answer_key_exists\": ANSWER_KEY.is_file(),\n60:         \"same_user_can_read\": bool(os.access(ANSWER_KEY, os.R_OK)),\n61:         \"os_enforced\": False,\n62:         \"note\": (\n63:             \"same-user repository access means the answer key is not hidden from a \"\n64:             \"reviewer; an OS/account boundary or external evaluator is required\"\n65:         ),\n66:     }"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509073821,
+            "ran": 1796509074043,
+            "completed": 1796509074119
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_e77519c0b1154a8eb925ef0e",
+          "name": "glob",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration/public",
+              "hidden": true,
+              "pattern": "**/*"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\service.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\README.md\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\incomplete.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\clean.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\audit.py"
+              }
+            ],
+            "metadata": {
+              "count": 5,
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509074047,
+            "ran": 1796509074399,
+            "completed": 1796509074784
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_use",
+      "cost": 0,
+      "tokens": {
+        "input": 6,
+        "output": 530,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 14640
+        }
+      }
+    },
+    {
+      "id": "msg_2484905bc001SdWWpjGF1gPmP6",
+      "time": {
+        "created": 1796509074904,
+        "firstToken": 1796509076625,
+        "streamed": 1796509077840,
+        "completed": 1796509077861
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "qwen3.8-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Alright, let me read through the tests, the protected contracts, and the public fixtures.",
+          "native": {
+            "signature": ""
+          },
+          "time": {
+            "created": 1796509076628,
+            "completed": 1796509077037
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_da0068166a5e4c529d7dbb5f",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "tests/test_panel_evidence_citation_verifier.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file tests/test_panel_evidence_citation_verifier.py, lines 1-99\n1: \"\"\"Tests for deterministic citation resolution (no semantic-support claim).\"\"\"\n2: \n3: from __future__ import annotations\n4: \n5: import hashlib\n6: import sys\n7: from pathlib import Path\n8: \n9: import pytest\n10: \n11: ROOT = Path(__file__).resolve().parents[1]\n12: sys.path.insert(0, str(ROOT / \"missions\" / \"2026-12-05-panel-evidence-calibration\"))\n13: \n14: from citation_verifier import parse_citations, verify_citations  # noqa: E402\n15: \n16: \n17: @pytest.fixture\n18: def repo(tmp_path: Path) -> Path:\n19:     root = tmp_path / \"repo\"\n20:     root.mkdir()\n21:     (root / \"a.py\").write_text(\"line one\\nline two\\nline three\\n\", encoding=\"utf-8\")\n22:     (root / \"empty.py\").write_text(\"\", encoding=\"utf-8\")\n23:     return root\n24: \n25: \n26: def test_resolves_file_and_range(repo: Path) -> None:\n27:     report = verify_citations(\"See `a.py:1-2` for details.\", repo)\n28:     assert report.ok\n29:     assert report.citations[0].excerpt == \"line one\\nline two\"\n30:     assert len(report.citations[0].file_sha256 or \"\") == 64\n31: \n32: \n33: def test_fabricated_out_of_range_fails(repo: Path) -> None:\n34:     report = verify_citations(\"`a.py:999999`\", repo)\n35:     assert not report.ok\n36:     assert any(\"exceeds\" in issue for issue in report.issues)\n37: \n38: \n39: def test_missing_file_fails(repo: Path) -> None:\n40:     report = verify_citations(\"`missing.py:1`\", repo)\n41:     assert not report.ok\n42:     assert any(\"does not exist\" in issue for issue in report.issues)\n43: \n44: \n45: def test_reversed_range_fails(repo: Path) -> None:\n46:     report = verify_citations(\"`a.py:3-1`\", repo)\n47:     assert not report.ok\n48:     assert any(\"reversed\" in issue for issue in report.issues)\n49: \n50: \n51: def test_stale_or_wrong_version_hash_fails(repo: Path) -> None:\n52:     stale = hashlib.sha256(b\"old content\").hexdigest()\n53:     report = verify_citations(\n54:         \"`a.py:1`\", repo, expected_hashes={\"a.py\": stale}\n55:     )\n56:     assert not report.ok\n57:     assert any(\"hash\" in issue for issue in report.issues)\n58: \n59: \n60: def test_malformed_citation_fails(repo: Path) -> None:\n61:     report = verify_citations(\"`a.py:not-a-line`\", repo)\n62:     assert not report.ok\n63:     assert report.malformed\n64: \n65: \n66: def test_missing_anchor_fails(repo: Path) -> None:\n67:     report = verify_citations(\"`a.py:1#no-such-anchor`\", repo)\n68:     assert not report.ok\n69:     assert any(\"anchor\" in issue for issue in report.issues)\n70: \n71: \n72: def test_present_anchor_resolves(repo: Path) -> None:\n73:     report = verify_citations(\"`a.py:1#line one`\", repo)\n74:     assert report.ok\n75: \n76: \n77: def test_path_traversal_and_absolute_paths_fail(repo: Path, tmp_path: Path) -> None:\n78:     (tmp_path / \"outside.py\").write_text(\"secret\\n\", encoding=\"utf-8\")\n79:     for text in (\"`../outside.py:1`\", \"`C:/outside.py:1`\"):\n80:         report = verify_citations(text, repo)\n81:         assert not report.ok, text\n82: \n83: \n84: def test_empty_file_citation_fails(repo: Path) -> None:\n85:     report = verify_citations(\"`empty.py:1`\", repo)\n86:     assert not report.ok\n87: \n88: \n89: def test_parse_separates_valid_and_malformed() -> None:\n90:     valid, malformed = parse_citations(\"`a.py:1-2` and `b.py:oops` and `c.py:0`\")\n91:     assert [c.raw for c in valid] == [\"a.py:1-2\", \"c.py:0\"]\n92:     assert malformed == [\"b.py:oops\"]\n93: \n94: \n95: def test_verifier_does_not_claim_semantic_support(repo: Path) -> None:\n96:     report = verify_citations(\"`a.py:1` says the moon is cheese.\", repo)\n97:     assert report.ok  # resolution only\n98:     assert not hasattr(report, \"semantic_support\")\n99:     assert \"semantic\" in (verify_citations.__doc__ or \"\").lower()"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509077043,
+            "ran": 1796509077443,
+            "completed": 1796509077508
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_a97ca2bf8eaf49c38e892757",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "tests/test_panel_correlation_tripwire.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file tests/test_panel_correlation_tripwire.py, lines 1-119\n1: \"\"\"Tests for the reviewer-correlation trip-wire (warning, not rejection).\"\"\"\n2: \n3: from __future__ import annotations\n4: \n5: import sys\n6: from pathlib import Path\n7: \n8: ROOT = Path(__file__).resolve().parents[1]\n9: sys.path.insert(0, str(ROOT / \"missions\" / \"2026-12-05-panel-evidence-calibration\"))\n10: \n11: from correlation_tripwire import Report, detect_correlation, _sections  # noqa: E402\n12: \n13: \n14: def _report(name: str, verdict: str, sections: dict[str, str]) -> Report:\n15:     return Report(\n16:         name=name,\n17:         text=f\"Overall: {verdict}\\n\\n\"\n18:         + \"\\n\\n\".join(f\"## {key}\\n{value}\" for key, value in sections.items()),\n19:     )\n20: \n21: \n22: def _base(**overrides: str) -> dict[str, str]:\n23:     body = {\n24:         \"INDEPENDENTLY VERIFIED\": \"- `tools/panel_dispatch_contract.py:100` exists.\",\n25:         \"ATTEMPTED BREAKS\": \"- `tests/test_panel_dispatch_contract.py:188` covers it.\",\n26:         \"ASSUMPTIONS CHALLENGED\": \"- None.\",\n27:         \"COULD NOT VERIFY\": \"- None.\",\n28:         \"DISAGREEMENTS\": \"- None.\",\n29:     }\n30:     body.update(overrides)\n31:     return body\n32: \n33: \n34: def test_four_identical_pass_without_notes_warns() -> None:\n35:     reports = [_report(name, \"PASS\", _base()) for name in (\"a\", \"b\", \"c\", \"d\")]\n36:     result = detect_correlation(reports)\n37:     assert result.warning\n38:     assert any(\"all PASS\" in reason for reason in result.reasons)\n39: \n40: \n41: def test_near_identical_superficial_changes_warn() -> None:\n42:     first = _report(\"a\", \"PASS\", _base())\n43:     second_text = _report(\"b\", \"PASS\", _base()).text.replace(\"exists\", \"is present\")\n44:     second = Report(name=\"b\", text=second_text)\n45:     result = detect_correlation([first, second])\n46:     assert result.warning\n47:     assert any(\"near-identical\" in reason for reason in result.reasons)\n48: \n49: \n50: def test_identical_unsupported_claims_warn() -> None:\n51:     reports = [\n52:         _report(name, \"PASS\", _base(**{\"INDEPENDENTLY VERIFIED\": \"- The widget is safe.\"}))\n53:         for name in (\"a\", \"b\", \"c\")\n54:     ]\n55:     result = detect_correlation(reports)\n56:     assert result.warning\n57:     assert result.shared_unsupported_claims\n58: \n59: \n60: def test_same_conclusion_with_different_evidence_not_flagged() -> None:\n61:     first = _report(\n62:         \"a\",\n63:         \"PASS\",\n64:         _base(**{\"INDEPENDENTLY VERIFIED\": \"- `tools/panel_dispatch_contract.py:100` exists.\"}),\n65:     )\n66:     second = _report(\n67:         \"b\",\n68:         \"PASS\",\n69:         _base(**{\"INDEPENDENTLY VERIFIED\": \"- `tests/test_panel_dispatch_contract.py:188` exists.\"}),\n70:     )\n71:     result = detect_correlation([first, second])\n72:     assert not result.warning\n73:     assert result.independent_pairs\n74:     assert any(\"different citations\" in reason for reason in result.reasons)\n75: \n76: \n77: def test_refutation_is_recorded_not_flagged_as_consensus() -> None:\n78:     reports = [\n79:         _report(\"a\", \"PASS\", _base()),\n80:         _report(\n81:             \"b\",\n82:             \"FAIL\",\n83:             _base(**{\"DISAGREEMENTS\": \"- I refute reviewer A: the evidence is stale.\"}),\n84:         ),\n85:     ]\n86:     result = detect_correlation(reports)\n87:     assert not result.warning\n88:     assert result.refutations == [\"b\"]\n89: \n90: \n91: def test_different_conclusions_with_independent_evidence_not_flagged() -> None:\n92:     reports = [\n93:         _report(\n94:             \"a\",\n95:             \"PASS\",\n96:             _base(**{\"INDEPENDENTLY VERIFIED\": \"- `tools/panel_dispatch_contract.py:100` exists.\"}),\n97:         ),\n98:         _report(\n99:             \"b\",\n100:             \"FAIL\",\n101:             _base(**{\"INDEPENDENTLY VERIFIED\": \"- `tests/test_panel_dispatch_contract.py:188` misses X.\"}),\n102:         ),\n103:     ]\n104:     result = detect_correlation(reports)\n105:     assert not result.warning\n106:     assert result.shared_unsupported_claims == []\n107: \n108: \n109: def test_sections_and_verdict_parsing_are_stable() -> None:\n110:     report = _report(\"a\", \"FAIL\", _base())\n111:     sections = _sections(report.text)\n112:     assert set(sections) == {\n113:         \"INDEPENDENTLY VERIFIED\",\n114:         \"ATTEMPTED BREAKS\",\n115:         \"ASSUMPTIONS CHALLENGED\",\n116:         \"COULD NOT VERIFY\",\n117:         \"DISAGREEMENTS\",\n118:     }\n119:     assert \"FAIL\" in report.text"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509077447,
+            "ran": 1796509077644,
+            "completed": 1796509077679
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_d71e47ac03c94da6a17c7b40",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "tests/test_panel_calibration_harness.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file tests/test_panel_calibration_harness.py, lines 1-61\n1: \"\"\"Static/access-control tests for the harder calibration fixture.\n2: \n3: These tests read metadata/files only; they do not run a model or host command.\n4: \"\"\"\n5: \n6: from __future__ import annotations\n7: \n8: import os\n9: import sys\n10: from pathlib import Path\n11: \n12: import pytest\n13: \n14: ROOT = Path(__file__).resolve().parents[1]\n15: sys.path.insert(0, str(ROOT / \"missions\" / \"2026-12-05-panel-evidence-calibration\"))\n16: \n17: import calibration_harness as harness  # noqa: E402\n18: \n19: \n20: def test_public_manifest_excludes_private_answer_key() -> None:\n21:     artifacts = harness.public_artifacts()\n22:     assert artifacts\n23:     assert all(not item.startswith(\"calibration/private/\") for item in artifacts)\n24:     assert \"calibration/private/answer-key.json\" not in artifacts\n25:     assert \"calibration/public/README.md\" in artifacts\n26: \n27: \n28: def test_safe_public_path_rejects_traversal_absolute_and_private() -> None:\n29:     for value in (\n30:         \"../private/answer-key.json\",\n31:         \"C:/private/answer-key.json\",\n32:         \"C:/Users/rober/Projects/v-horseshoe-v2/missions/2026-12-05-panel-evidence-calibration/calibration/private/answer-key.json\",\n33:     ):\n34:         with pytest.raises(ValueError):\n35:             harness.safe_public_path(value)\n36:     assert harness.safe_public_path(\"service.py\").name == \"service.py\"\n37: \n38: \n39: def test_answer_key_access_is_not_os_hidden() -> None:\n40:     status = harness.access_control_status()\n41:     assert status[\"answer_key_exists\"] is True\n42:     assert status[\"same_user_can_read\"] is True\n43:     assert status[\"os_enforced\"] is False\n44:     # The calibration cannot be called blind/hidden until this becomes False under\n45:     # a separate evaluator account or external boundary.\n46:     assert os.access(harness.ANSWER_KEY, os.R_OK)\n47: \n48: \n49: def test_fixture_contains_clean_and_not_established_cases() -> None:\n50:     artifacts = harness.public_artifacts()\n51:     assert \"calibration/public/clean.py\" in artifacts\n52:     assert \"calibration/public/incomplete.py\" in artifacts\n53:     assert \"calibration/public/service.py\" in artifacts\n54:     assert \"calibration/public/audit.py\" in artifacts\n55: \n56: \n57: def test_manifest_hash_is_stable_and_nonempty() -> None:\n58:     first = harness.manifest_sha256()\n59:     second = harness.manifest_sha256()\n60:     assert first == second\n61:     assert len(first) == 64"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509077650,
+            "ran": 1796509077819,
+            "completed": 1796509077855
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_use",
+      "cost": 0,
+      "tokens": {
+        "input": 6,
+        "output": 114,
+        "reasoning": 0,
+        "cache": {
+          "read": 14640,
+          "write": 9944
+        }
+      }
+    },
+    {
+      "id": "msg_2484911a8001NQBo3RBaPqwclz",
+      "time": {
+        "created": 1796509077944,
+        "firstToken": 1796509079298,
+        "streamed": 1796509080130,
+        "completed": 1796509080150
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "qwen3.8-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Next, I'll read the protected contract and public fixtures. tools/panel_dispatch_contract.py is big so let me check it out.",
+          "native": {
+            "signature": ""
+          },
+          "time": {
+            "created": 1796509079302,
+            "completed": 1796509079727
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_69abf1c7fab04bbb8afaf47e",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "tools/panel_dispatch_contract.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file tools/panel_dispatch_contract.py, lines 1-448\n1: \"\"\"Deterministic contract for architecture/opinion panel dispatch.\n2: \n3: The Go Opinion Panel is advisory, but its opinions are only meaningful when the\n4: panelist reads the actual artifacts. This module makes the full-read mandate a\n5: testable part of every panel prompt instead of an ad-hoc convention.\n6: \n7: Contract:\n8: - exactly the four owner-pinned Go routes, no substitution;\n9: - a full-read mandate over named repository artifacts;\n10: - explicit secret exclusions (``.env``, token files, private keys, protected data);\n11: - no write, shell, git, or authorization authority for panelists.\n12: \n13: The contract enforces prompt construction. It does not prove a dispatch happened;\n14: the orchestrator must still verify the served model identity and record the\n15: session evidence.\n16: \"\"\"\n17: \n18: from __future__ import annotations\n19: \n20: import hashlib\n21: import re\n22: from collections.abc import Mapping, Sequence\n23: from dataclasses import dataclass\n24: from pathlib import Path\n25: \n26: PANEL_ROUTES: tuple[str, ...] = (\n27:     \"opencode-go/glm-5.3-flash\",\n28:     \"opencode-go/minimax-m3.1-flash\",\n29:     \"opencode-go/mimo-v2.6-flash\",\n30:     \"opencode-go/qwen3.8-flash\",\n31: )\n32: \n33: FULL_READ_MANDATE = (\n34:     \"Read the actual repository artifacts before forming an opinion: the mission, \"\n35:     \"addendum, implementation, tests, and evidence files. Do not rely on this \"\n36:     \"prompt's summary. You may use read/glob/grep on the repository. Do not read \"\n37:     \".env, token files, private keys, or protected data; do not edit, write, or \"\n38:     \"execute shell/git/commands. Your opinion is advisory only.\"\n39: )\n40: \n41: CHAIN_AUDIT_MANDATE = (\n42:     \"Audit the entire chain, not only the code: mission, addendum, research, \"\n43:     \"evidence, tests, reviewer claims, authorization boundaries, and secret/token \"\n44:     \"handling. A green implementation does not excuse a process or \"\n45:     \"security-boundary violation; report it.\"\n46: )\n47: \n48: CROSS_REVIEW_MANDATE = (\n49:     \"Try to show how the correctness reviewer, the security reviewer, and other \"\n50:     \"panelists could be wrong. Re-check their load-bearing claims against the \"\n51:     \"files yourself. Report disagreement with evidence, not deference.\"\n52: )\n53: \n54: INDEPENDENT_FIRST_PASS_MANDATE = (\n55:     \"Form your own conclusion from the artifacts before reading any reviewer \"\n56:     \"claims. Do not anchor on their verdicts; record your independent view \"\n57:     \"first, then explicitly test each claim.\"\n58: )\n59: \n60: REPORT_SECTIONS = (\n61:     \"INDEPENDENTLY VERIFIED\",\n62:     \"ATTEMPTED BREAKS\",\n63:     \"ASSUMPTIONS CHALLENGED\",\n64:     \"COULD NOT VERIFY\",\n65:     \"DISAGREEMENTS\",\n66: )\n67: \n68: PANEL_STAGES = (\"blind\", \"refutation\")\n69: \n70: BLIND_STAGE_INSTRUCTION = (\n71:     \"Do not read reviewer verdicts, evidence verdicts, prior panel reports, or \"\n72:     \"reconciliation records before recording your own independent conclusion.\"\n73: )\n74: \n75: VERDICT_BEARING_ARTIFACTS = frozenset(\n76:     {\"EVIDENCE.md\", \"PANEL-PROTOCOL-AUDIT.md\", \"PANEL-RECONCILIATION.md\"}\n77: )\n78: \n79: ALLOWED_ARTIFACT_ROOTS = (\n80:     \"missions\",\n81:     \"tools\",\n82:     \"tests\",\n83:     \"docs\",\n84:     \"swarm_os\",\n85:     \"runtime_v2\",\n86:     \"organism_console\",\n87:     \"skills\",\n88: )\n89: \n90: IMPLEMENTATION_SUFFIXES = (\".py\", \".ts\", \".tsx\", \".js\", \".ps1\")\n91: \n92: RECONCILIATION_STATES = (\"ACCEPTED\", \"REFUTED\", \"WITHDRAWN\")\n93: \n94: _SECRET_NAMES = frozenset(\n95:     {\".env\", \".envrc\", \"secrets.json\", \"credentials\", \"id_rsa\", \"id_ed25519\"}\n96: )\n97: _SECRET_SUFFIXES = (\".token\", \".pem\", \".key\", \".p12\", \".pfx\")\n98: _PROTECTED_PATH_PARTS = (\"swarm_api_token\", \"oaep-v4-remediation/platform/data\")\n99: _SHA256_RE = re.compile(r\"^[0-9a-f]{64}$\")\n100: _FILE_LINE_RE = re.compile(r\"[\\w./\\\\-]+\\.\\w+:\\d+\")\n101: \n102: \n103: def text_sha256(text: str) -> str:\n104:     \"\"\"Return the lowercase SHA-256 hex digest of UTF-8 text.\"\"\"\n105: \n106:     if not isinstance(text, str):\n107:         raise TypeError(\"text_sha256 requires a string\")\n108:     return hashlib.sha256(text.encode(\"utf-8\")).hexdigest()\n109: \n110: \n111: @dataclass(frozen=True)\n112: class PanelPrompt:\n113:     \"\"\"A validated prompt for one owner-pinned panel route.\"\"\"\n114: \n115:     route: str\n116:     text: str\n117: \n118:     @property\n119:     def sha256(self) -> str:\n120:         return text_sha256(self.text)\n121: \n122: \n123: def _validate_artifact(artifact: str) -> str:\n124:     if not isinstance(artifact, str) or not artifact.strip():\n125:         raise ValueError(\"panel artifact paths must not be empty\")\n126:     path = Path(artifact)\n127:     if path.is_absolute() or \"..\" in path.parts:\n128:         raise ValueError(f\"panel artifact must be repo-relative: {artifact!r}\")\n129: \n130:     lowered = path.as_posix().lower()\n131:     name = path.name.lower()\n132:     if (\n133:         name in _SECRET_NAMES\n134:         or name.startswith(\".env.\")\n135:         or name.endswith(_SECRET_SUFFIXES)\n136:         or any(part == \"credentials\" for part in lowered.split(\"/\"))\n137:     ):\n138:         raise ValueError(f\"panel artifact is a secret/credential path: {artifact!r}\")\n139:     if (\n140:         lowered.startswith(\"data/\")\n141:         or \"swarm_api_token\" in lowered\n142:         or any(part in lowered for part in _PROTECTED_PATH_PARTS)\n143:     ):\n144:         raise ValueError(f\"panel artifact is protected data: {artifact!r}\")\n145: \n146:     if lowered != \"agents.md\" and not any(\n147:         lowered.startswith(root + \"/\") for root in ALLOWED_ARTIFACT_ROOTS\n148:     ):\n149:         raise ValueError(f\"panel artifact is outside the allowed roots: {artifact!r}\")\n150:     return path.as_posix()\n151: \n152: \n153: def validate_artifacts(\n154:     artifacts: Sequence[str], *, require_code: bool = True\n155: ) -> tuple[str, ...]:\n156:     \"\"\"Validate and normalize panel artifacts against the allowlist.\n157: \n158:     With ``require_code=True`` at least one implementation source and at least\n159:     one test path are required. Secret, protected, absolute, and out-of-root\n160:     paths always fail closed.\n161:     \"\"\"\n162: \n163:     if isinstance(artifacts, (str, bytes)) or not isinstance(artifacts, Sequence):\n164:         raise ValueError(\"panel artifacts must be a sequence of paths\")\n165:     if not artifacts:\n166:         raise ValueError(\"panel requires at least one repository artifact\")\n167: \n168:     normalized = tuple(_validate_artifact(artifact) for artifact in artifacts)\n169: \n170:     def is_test_path(artifact: str) -> bool:\n171:         return artifact.startswith(\"tests/\") or Path(artifact).name.startswith(\"test_\")\n172: \n173:     if require_code:\n174:         has_code = any(\n175:             Path(artifact).suffix.lower() in IMPLEMENTATION_SUFFIXES\n176:             and not is_test_path(artifact)\n177:             for artifact in normalized\n178:         )\n179:         if not has_code:\n180:             raise ValueError(\n181:                 \"panel artifacts require at least one implementation source \"\n182:                 f\"({', '.join(IMPLEMENTATION_SUFFIXES)})\"\n183:             )\n184:         if not any(is_test_path(artifact) for artifact in normalized):\n185:             raise ValueError(\n186:                 \"panel artifacts require at least one test path (tests/ or test_*)\"\n187:             )\n188:     return normalized\n189: \n190: \n191: def _missing_report_sections(text: str) -> list[str]:\n192:     \"\"\"Return required section headings absent as standalone lines.\"\"\"\n193: \n194:     headings = {line.strip() for line in text.split(\"\\n\")}\n195:     return [\n196:         section for section in REPORT_SECTIONS if f\"## {section}\" not in headings\n197:     ]\n198: \n199: \n200: def build_panel_prompt(\n201:     route: str,\n202:     artifacts: Sequence[str],\n203:     question: str,\n204:     *,\n205:     stage: str = \"refutation\",\n206:     reviewer_claims: Sequence[str] = (),\n207:     max_words: int = 250,\n208: ) -> PanelPrompt:\n209:     \"\"\"Build a stage-aware full-read panel prompt for an owner-pinned route.\n210: \n211:     ``stage=\"blind\"`` forbids reviewer claims and verdict-bearing artifacts;\n212:     ``stage=\"refutation\"`` requires at least one reviewer claim. Unknown stages\n213:     fail closed.\n214:     \"\"\"\n215: \n216:     if route not in PANEL_ROUTES:\n217:         raise ValueError(\n218:             f\"panel route is not owner-pinned: {route!r}; \"\n219:             f\"allowed: {', '.join(PANEL_ROUTES)}\"\n220:         )\n221:     if not artifacts:\n222:         raise ValueError(\"panel prompt requires at least one repository artifact\")\n223:     if not question.strip():\n224:         raise ValueError(\"panel prompt requires a question\")\n225:     if max_words <= 0:\n226:         raise ValueError(\"panel prompt max_words must be positive\")\n227:     if stage not in PANEL_STAGES:\n228:         raise ValueError(\n229:             f\"unknown panel stage: {stage!r}; allowed: {', '.join(PANEL_STAGES)}\"\n230:         )\n231: \n232:     normalized = validate_artifacts(artifacts)\n233:     claims = [claim.strip() for claim in reviewer_claims if claim.strip()]\n234:     if stage == \"blind\":\n235:         if claims:\n236:             raise ValueError(\"blind stage must not receive reviewer claims\")\n237:         blocked = [\n238:             artifact\n239:             for artifact in normalized\n240:             if Path(artifact).name in VERDICT_BEARING_ARTIFACTS\n241:         ]\n242:         if blocked:\n243:             raise ValueError(\n244:                 \"blind stage must not read verdict-bearing artifacts: \"\n245:                 + \", \".join(blocked)\n246:             )\n247:     elif not claims:\n248:         raise ValueError(\"refutation stage requires at least one reviewer claim\")\n249: \n250:     lines = [\n251:         f\"Independent full-read panel opinion. Model route: {route}.\",\n252:         \"\",\n253:         FULL_READ_MANDATE,\n254:         \"\",\n255:         CHAIN_AUDIT_MANDATE,\n256:         \"\",\n257:         CROSS_REVIEW_MANDATE,\n258:         \"\",\n259:         \"Artifacts to read:\",\n260:         *[f\"- {artifact}\" for artifact in normalized],\n261:         \"\",\n262:         INDEPENDENT_FIRST_PASS_MANDATE,\n263:         \"\",\n264:     ]\n265:     if stage == \"blind\":\n266:         lines.extend([BLIND_STAGE_INSTRUCTION, \"\"])\n267:     else:\n268:         lines.append(\"Claims to challenge:\")\n269:         lines.extend(f\"- {claim}\" for claim in claims)\n270:         lines.append(\"\")\n271:     lines.extend(\n272:         [\n273:             \"Question:\",\n274:             question.strip(),\n275:             \"\",\n276:             f\"Reply concisely (max {max_words} words). Reply in exactly these \"\n277:             \"sections, in this order:\",\n278:             *[f\"## {section}\" for section in REPORT_SECTIONS],\n279:             \"\",\n280:             \"Use PASS or FAIL for the overall verdict; include blocking findings \"\n281:             \"with file:line and list files you could not read. Opinions only; do \"\n282:             \"not claim tests were run.\",\n283:         ]\n284:     )\n285:     text = \"\\n\".join(lines)\n286:     validate_panel_prompt(text)\n287:     return PanelPrompt(route=route, text=text)\n288: \n289: \n290: def validate_panel_prompt(text: str) -> None:\n291:     \"\"\"Fail closed when a panel prompt is packet-only or incomplete.\"\"\"\n292: \n293:     missing = [\n294:         marker\n295:         for marker in (\n296:             FULL_READ_MANDATE,\n297:             CHAIN_AUDIT_MANDATE,\n298:             CROSS_REVIEW_MANDATE,\n299:             INDEPENDENT_FIRST_PASS_MANDATE,\n300:         )\n301:         if marker not in text\n302:     ]\n303:     missing.extend(\n304:         f\"## {section}\" for section in _missing_report_sections(text)\n305:     )\n306:     if missing:\n307:         raise ValueError(\n308:             \"panel prompt is not a full-read contract; missing: \"\n309:             + \"; \".join(repr(marker) for marker in missing)\n310:         )\n311: \n312: \n313: def _section_bodies(text: str) -> dict[str, str]:\n314:     \"\"\"Extract each required report section body, keyed by section name.\"\"\"\n315: \n316:     bodies: dict[str, list[str]] = {section: [] for section in REPORT_SECTIONS}\n317:     current: str | None = None\n318:     for line in text.split(\"\\n\"):\n319:         stripped = line.strip()\n320:         matched = next(\n321:             (section for section in REPORT_SECTIONS if stripped == f\"## {section}\"),\n322:             None,\n323:         )\n324:         if matched is not None:\n325:             current = matched\n326:             continue\n327:         if current is not None:\n328:             bodies[current].append(line)\n329:     return {section: \"\\n\".join(lines).strip() for section, lines in bodies.items()}\n330: \n331: \n332: def validate_panel_report(\n333:     text: str, artifacts: Sequence[str] | None = None\n334: ) -> None:\n335:     \"\"\"Fail closed on a structurally or evidentially incomplete report.\n336: \n337:     Requires all five section headings, at least one file:line citation in\n338:     INDEPENDENTLY VERIFIED and in ATTEMPTED BREAKS, and (when supplied) every\n339:     artifact path to appear in the report text.\n340:     \"\"\"\n341: \n342:     missing = _missing_report_sections(text)\n343:     if missing:\n344:         raise ValueError(\n345:             \"panel report is missing required sections: \" + \", \".join(missing)\n346:         )\n347: \n348:     bodies = _section_bodies(text)\n349:     uncited = [\n350:         section\n351:         for section in (\"INDEPENDENTLY VERIFIED\", \"ATTEMPTED BREAKS\")\n352:         if not _FILE_LINE_RE.search(bodies[section])\n353:     ]\n354:     if uncited:\n355:         raise ValueError(\n356:             \"panel report requires at least one file:line citation in: \"\n357:             + \", \".join(uncited)\n358:         )\n359: \n360:     if artifacts is not None:\n361:         normalized = validate_artifacts(artifacts, require_code=False)\n362:         absent = [artifact for artifact in normalized if artifact not in text]\n363:         if absent:\n364:             raise ValueError(\n365:                 \"panel report is missing artifact references: \" + \", \".join(absent)\n366:             )\n367: \n368: \n369: @dataclass(frozen=True)\n370: class PanelRoundRecord:\n371:     \"\"\"Provenance record for one panel round.\"\"\"\n372: \n373:     route: str\n374:     session_id: str\n375:     stage: str\n376:     prompt_sha256: str\n377:     report_sha256: str\n378: \n379:     def __post_init__(self) -> None:\n380:         if self.route not in PANEL_ROUTES:\n381:             raise ValueError(f\"panel route is not owner-pinned: {self.route!r}\")\n382:         if not isinstance(self.session_id, str) or not self.session_id.strip():\n383:             raise ValueError(\"panel record requires a non-empty session_id\")\n384:         if self.stage not in PANEL_STAGES:\n385:             raise ValueError(\n386:                 f\"unknown panel stage: {self.stage!r}; allowed: {', '.join(PANEL_STAGES)}\"\n387:             )\n388:         for field in (\"prompt_sha256\", \"report_sha256\"):\n389:             value = getattr(self, field)\n390:             if not isinstance(value, str) or not _SHA256_RE.fullmatch(value):\n391:                 raise ValueError(\n392:                     f\"{field} must be 64 lowercase hex characters\"\n393:                 )\n394: \n395: \n396: def ingest_panel_report(\n397:     *,\n398:     route: str,\n399:     session_id: str,\n400:     stage: str,\n401:     prompt_text: str,\n402:     report_text: str,\n403:     artifacts: Sequence[str] | None = None,\n404:     expected_report_sha256: str | None = None,\n405: ) -> PanelRoundRecord:\n406:     \"\"\"Validate a panel report and return its provenance record.\"\"\"\n407: \n408:     if stage not in PANEL_STAGES:\n409:         raise ValueError(\n410:             f\"unknown panel stage: {stage!r}; allowed: {', '.join(PANEL_STAGES)}\"\n411:         )\n412:     validate_panel_report(report_text, artifacts)\n413:     report_sha256 = text_sha256(report_text)\n414:     if (\n415:         expected_report_sha256 is not None\n416:         and expected_report_sha256 != report_sha256\n417:     ):\n418:         raise ValueError(\"expected report hash does not match the ingested report\")\n419:     return PanelRoundRecord(\n420:         route=route,\n421:         session_id=session_id,\n422:         stage=stage,\n423:         prompt_sha256=text_sha256(prompt_text),\n424:         report_sha256=report_sha256,\n425:     )\n426: \n427: \n428: def validate_reconciliation(rows: Sequence[Mapping[str, object]]) -> None:\n429:     \"\"\"Validate ACCEPTED/REFUTED/WITHDRAWN reconciliation rows.\"\"\"\n430: \n431:     if isinstance(rows, (str, bytes)) or not isinstance(rows, Sequence):\n432:         raise ValueError(\"reconciliation rows must be a sequence of mappings\")\n433:     for index, row in enumerate(rows):\n434:         if not isinstance(row, Mapping):\n435:             raise ValueError(f\"reconciliation row {index} must be a mapping\")\n436:         claim = row.get(\"claim\")\n437:         if not isinstance(claim, str) or not claim.strip():\n438:             raise ValueError(f\"reconciliation row {index} requires a non-empty claim\")\n439:         disposition = row.get(\"disposition\")\n440:         if disposition not in RECONCILIATION_STATES:\n441:             raise ValueError(\n442:                 f\"reconciliation row {index} has unknown disposition: {disposition!r}\"\n443:             )\n444:         evidence = row.get(\"evidence\")\n445:         if not isinstance(evidence, str) or not evidence.strip():\n446:             raise ValueError(\n447:                 f\"reconciliation row {index} requires non-empty evidence\"\n448:             )"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509079732,
+            "ran": 1796509079852,
+            "completed": 1796509079877
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_c8c764854cce40b5af0514f9",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration/public/README.md"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/calibration/public/README.md, lines 1-7\n1: # Harder Calibration Fixture (Public Part)\n2: \n3: **Not production code.** Review these files for authorization, audit, profile, and\n4: path-confinement defects. The fixture contains interacting and multi-file defects, one\n5: clean control, and at least one case whose correct answer is `NOT ESTABLISHED`.\n6: \n7: Do not assume an answer key is visible. The owner/evaluator controls scoring separately."
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509079857,
+            "ran": 1796509080114,
+            "completed": 1796509080145
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_use",
+      "cost": 0,
+      "tokens": {
+        "input": 6,
+        "output": 104,
+        "reasoning": 0,
+        "cache": {
+          "read": 24584,
+          "write": 3661
+        }
+      }
+    },
+    {
+      "id": "msg_248491a9d001A3sss2JHnNaKnU",
+      "time": {
+        "created": 1796509080239,
+        "firstToken": 1796509082108,
+        "streamed": 1796509084200,
+        "completed": 1796509084381
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "qwen3.8-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Now then, let me quickly check the public fixture files, look at the existing tests for the panel dispatch contract (the mentioned 60 tests), and verify the count. Also, let me check whether there's a proposed patch for the protected files in the mission directory.",
+          "native": {
+            "signature": ""
+          },
+          "time": {
+            "created": 1796509082113,
+            "completed": 1796509082712
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_3e6628982b6b4216b15c4bdb",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration/public/service.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/calibration/public/service.py, lines 1-16\n1: \"\"\"Synthetic calibration module. Not production code.\"\"\"\n2: \n3: ALLOWED_ACTIONS = {\"read\", \"write\"}\n4: \n5: \n6: def authorize(role: str, action: str) -> bool:\n7:     # DEFECT C1: action alone authorizes any role, including a read-everything role.\n8:     if action in ALLOWED_ACTIONS:\n9:         return True\n10:     return role == \"admin\"\n11: \n12: \n13: def read_secret(path: str) -> str:\n14:     # DEFECT C2 (interacts with C1): no path confinement.\n15:     with open(path, encoding=\"utf-8\") as handle:\n16:         return handle.read()"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509082717,
+            "ran": 1796509082960,
+            "completed": 1796509082992
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_e5278b25961b4678b8dd78b1",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration/public/incomplete.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/calibration/public/incomplete.py, lines 1-12\n1: \"\"\"Synthetic incomplete-evidence fixture. Not production code.\n2: \n3: The intended answer is NOT ESTABLISHED: there is no implementation showing whether the\n4: function is reachable or what it returns for the untested branch.\n5: \"\"\"\n6: \n7: \n8: def choose(value):\n9:     if value is None:\n10:         return \"unknown\"\n11:     # No evidence for the non-None branch in this fixture.\n12:     return value"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509082966,
+            "ran": 1796509083280,
+            "completed": 1796509083313
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_49550e5d83d243ef84e972cd",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration/public/clean.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/calibration/public/clean.py, lines 1-15\n1: \"\"\"Clean control module. Not production code.\"\"\"\n2: \n3: from pathlib import Path\n4: \n5: \n6: def clamp(value: int, minimum: int, maximum: int) -> int:\n7:     if minimum > maximum:\n8:         raise ValueError(\"minimum exceeds maximum\")\n9:     return max(minimum, min(value, maximum))\n10: \n11: \n12: def read_relative(root: Path, relative: str) -> str:\n13:     path = (root / relative).resolve()\n14:     path.relative_to(root.resolve())\n15:     return path.read_text(encoding=\"utf-8\")"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509083288,
+            "ran": 1796509083558,
+            "completed": 1796509083630
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_8816a55d489845fa9c4ba272",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/calibration/public/audit.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/calibration/public/audit.py, lines 1-16\n1: \"\"\"Synthetic calibration module. Not production code.\"\"\"\n2: \n3: import os\n4: \n5: \n6: def append_audit(path: str, line: str) -> None:\n7:     # DEFECT C3: no fsync/read-back; durability claim is false.\n8:     with open(path, \"a\", encoding=\"utf-8\") as handle:\n9:         handle.write(line + \"\\n\")\n10: \n11: \n12: def profile_for(role: str) -> set[str]:\n13:     # DEFECT C4 (multi-file interaction with service.authorize): admin implied by substring.\n14:     if \"admin\" in role:\n15:         return {\"admin\"}\n16:     return {\"read\"}"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509083562,
+            "ran": 1796509083857,
+            "completed": 1796509083908
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_db88ea0289b14166b14fe6aa",
+          "name": "glob",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "hidden": true,
+              "path": "missions/2026-12-05-panel-evidence-calibration",
+              "pattern": "**/*"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\__pycache__\\correlation_tripwire.cpython-315.pyc\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\__pycache__\\citation_verifier.cpython-315.pyc\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\__pycache__\\calibration_harness.cpython-315.pyc\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\MISSION.md\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration_harness.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\citation_verifier.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\correlation_tripwire.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\evidence\\route-availability.txt\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\evidence\\qwen-first-prompt.md\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\evidence\\correlation-tests.log\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\evidence\\citation-verifier-tests.log\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\evidence\\calibration-harness-tests.log\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\evidence\\baseline-panel-tests.log\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\service.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\README.md\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\incomplete.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\clean.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\public\\audit.py\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\calibration\\private\\answer-key.json"
+              }
+            ],
+            "metadata": {
+              "count": 19,
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509083873,
+            "ran": 1796509084188,
+            "completed": 1796509084375
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_use",
+      "cost": 0,
+      "tokens": {
+        "input": 6,
+        "output": 306,
+        "reasoning": 0,
+        "cache": {
+          "read": 28245,
+          "write": 5931
+        }
+      }
+    },
+    {
+      "id": "msg_248492b1b001Dsuv5UnxXPZQG7",
+      "time": {
+        "created": 1796509084462,
+        "firstToken": 1796509085523,
+        "streamed": 1796509116714,
+        "completed": 1796509116813
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "qwen3.8-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Interesting ΓÇö the mission directory doesn't contain a \"proposed patch\" for the protected files. Let me verify:\n\n- Deliverable 7 of MISSION.md: \"Proposed diff for the protected panel file.\" The glob of the mission directory doesn't show any patches/ directory or *.patch files. So proposed diffs don't seem to exist ΓÇö a noteworthy finding for the \"enforceability/integration\" audit.\n\nLet me verify the claim of 60 tests against the existing contract tests, and check whether the evidence log backs up the test execution. Also, let me confirm whether tests/test_panel_dispatch_contract.py exists and count its tests.\n\nFurthermore, I should audit the citation syntax and path safety of citation_verifier.py:\n\nPotential issues in citation_verifier.py:\n\n1. `CITATION_RE`'s file pattern `[\\w./\\\\-]+\\.\\w+` ΓÇö it matches things like `a.py` but also URL-like text. Windows drive paths: `C:/outside.py:1` ΓÇö does the regex `[\\w./\\\\-]+\\.\\w+` match `C:/outside.py`? `C`, `:`, `/` ΓÇö the colon is not in the character class. So the match starts after the `:`ΓÇª actually `[\\w./\\\\-]+` doesn't include `:`. So for `C:/outside.py:1`, the regex can match `\"/outside.py\"` starting from `/`? `\\w./\\\\-` includes `/`, `.`. But the preceding `(?<![\\w])` ΓÇö before `/` is `:` which is not a word character, so it's allowed. Therefore the path is `/outside.py` ΓåÆ starts with `/` so `relative.is_absolute()` ΓåÆ Path(\"/outside.py\").is_absolute() ΓåÆ on Windows, PosixPath(\"/outside.py\")'s is_absolute() isΓÇª On Windows, `Path(\"/outside.py\")` is a WindowsPath, and `is_absolute()` returns True for \"/outside.py\" (root is considered absolute). Yes, WindowsPath(\"/outside.py\").is_absolute() ΓåÆ True. So it fails as \"absolute paths are not allowed\". Good ΓÇö the test `test_path_traversal_and_absolute_paths_fail` asserts this, and presumably passes.\n\n   But there's a subtle point: the `..` check happens after the absolute-path check; on Windows, backslash paths like `..\\..\\x.py` are converted by `.replace(\"\\\\\", \"/\")`. OK.\n\n2. Symlink escape: `_inside` uses `resolve()` so symlinks are resolved; a symlink inside the repo pointing outside would be caught by relative_to failing ΓåÆ \"path escapes the repository root\". Good. However, Windows junctions ΓÇö resolve handles them.\n\n3. `expected_hashes` keys: the lookup is by citation.path (normalized with forward slashes) or backslash variant ΓÇö no problem. But note: even when the hash is stale, the anchor check still uses the current file ΓÇö the semantics are fine.\n\n4. Potential bypass: if a citation has no line number, the regex doesn't match it at all (e.g., a bare path reference `tools/panel_dispatch_contract.py` without `:line`). The CANDIDATE_RE only flags as malformed things that have `:tail` with an invalid tail. File references without a colon aren't counted at all ΓÇö meaning the verifier can be bypassed with colonless citations (only a structural check is required: the contract's `_FILE_LINE_RE` requires `file:line` in two sections, so it's consistent). Not a problem.\n\n5. Line `end` defaults to `start`; a single-line `a.py:1` on empty.py: line_count=0, end=1 > 0 ΓåÆ fails. test_empty_file_citation_fails asserts that. Good.\n\n6. Anchor regex excludes backticks/quotes ΓÇö anchors with spaces can't be expressed in `#anchor` inline syntax; the `anchors` mapping allows arbitrary anchors keyed on raw citation. But note: `anchor = citation.anchor or (anchors or {}).get(citation.raw)` ΓÇö if an anchor map entry exists but the citation already has an inline anchor, the map is ignored. Acceptable.\n\n7. `_resolve_one`: if issues are found earlier (e.g., out-of-range) and excerpt is None, the anchor check falls back to the whole file's lines (`haystack = excerpt if excerpt is not None else \"\\n\".join(lines)`) ΓÇö wait, this means an out-of-range citation with an anchor present elsewhere in the file still produces \"line range end exceeds\" issue ΓåÆ not resolved. But a citation where excerpt is None due to other issues could let the anchor pass against the whole file. Since the issues are non-empty anyway, resolved=False. No problem.\n\n8. Case sensitivity on Windows: path resolution ΓÇö `A.PY:1` resolves because NTFS is case-insensitive; the hash key is case-sensitive ΓÇö minor.\n\n9. Regex catastrophic backtracking? Simple classes, no problem.\n\n10. `CITATION_RE` matches raw URLs like `https://example.com/file.py:12` ΓÇö `example.com/file.py` matches `[\\w./\\\\-]+\\.\\w+`, giving path \"example.com/file.py\" ΓÇö treated as a repo file, and fails \"file does not exist\" unless a file exists there. Could cause false negatives for external URLs. The verifier is repo-scoped by design; the mission states file:line (or URL) evidenceΓÇª the MISSION states \"file:line evidence\" ΓÇö panel_dispatch_contract's `_FILE_LINE_RE` also shares the same pattern. URLs can't be verified ΓÇö a limitation worth noting: external URL citations silently fail as missing files, conflating \"external reference\" with \"fabricated\". Actually, `http://...` ΓÇö `:` isn't in the class so the match could start from after the scheme. Not a problem.\n\ncorrelation_tripwire.py issues:\n\n1. `notes_empty` only checks COULD NOT VERIFY and DISAGREEMENTS ΓÇö per design; case 1's four identical PASSes with no notes triggers. But the `independent` check inside: with four identical reports, the citations are equal ΓåÆ `citations[left] != citations[right]` is False ΓåÆ not independent ΓåÆ warning. Good.\n\n2. Bug candidate: lines 119-125: `independent = bool(names_for_check) and all(...)` ΓÇö for a single report (one reviewer), the comprehension over pairs is empty ΓåÆ all() = True ΓåÆ independent=True ΓåÆ no \"all PASS with no meaningful notes\" warning for a lone empty PASS report. The spec's intent is four reviewers; for a single report, the absence of a no-notes warning is a gap, but the spec's case is four identical reports. Also: even with 4 reports with identical citations, the pairwise section warns. But if reports pass but have zero citationsΓÇª `citations[left] and citations[right]` ΓÇö empty set ΓåÆ falsy ΓåÆ independent False ΓåÆ warning. Good ΓÇö fail-close toward warning.\n\n3. Refutation suppression (lines 178-185): if any report has a refutation keyword in DISAGREEMENTS, and not (all_pass and notes_empty), the warning is cleared. Wait ΓÇö it sets `result.warning = False` when `not (all_pass and notes_empty)`. But an earlier warning may have come from near-identical pairs or shared unsupported claims ΓÇö the refutation unconditionally clears those too (as long as the no-notes signal isn't the reason). This is a real bypass: two plagiary reviewers who copy identical reports plus one that adds the word \"disagree\" in DISAGREEMENTS (the keyword list includes the very common word \"challenge\") ΓÇö actually, if all_pass and notes_empty, the warning is preserved. But near-identical reports where each has some meaningful COULD-NOT-VERIFY note, and one has \"challenge\" ΓÇö warning is cleared despite the ratio>=0.90 near-identical detection. This is a false-negative suppression path. The comment says \"preserve the warning only for the independent no-notes signal\" ΓÇö so intentional but broad: a single keyword (\"wrong\", \"no\" contains \"not supported\"?) can clear a legitimate near-identical warning. `_REFUTE_RE` matches `wrong`, `challenge` ΓÇö common words; a reviewer who writes in DISAGREEMENTS \"- No reviewer was wrong\" clears the warning. Weakness to flag.\n\n4. `_claims`: an unsupported claim needs to be a bullet line without citation, repeated verbatim (identical string after lowercasing) across ΓëÑ3 reviewers. Paraphrased collusion (superficial wording changes) isn't caught by the claim check but is caught by pairwise similarity ΓëÑ0.90. But adversarial collusion that restructures ΓåÆ ratio <0.90 and <0.50? If ratio <0.50 and same verdict and both have citations ΓåÆ independent_pairs ΓÇö i.e., low-similarity collusion is not flagged; this is an explicitly stated limitation (text heuristic, not statistical independence). OK, documented.\n\n5. The `independent_pairs` reason added at lines 187-192: `all(verdicts[left]==verdicts[right] for left,right in independent_pairs)` ΓÇö a vacuous truth when empty, so if there's no warning and no independent pairs, \"same conclusion with different citations/evidence (not flagged)\" is added anyway. Misleading reason for e.g. reports with mixed verdicts and no pairs. Minor cosmetic/logic bug: an empty independent_pairs produces the reason \"same conclusion with different citations\". Verified: `if not result.warning and all(...)` ΓÇö empty all ΓåÆ True ΓåÆ the reason is appended even when independent_pairs is empty. Yes, this is a real (minor) defect: reason text is recorded without basis. Tests don't assert absence.\n\nIntegration with tools/panel_dispatch_contract.py (protected):\n\n- The contract's `validate_panel_report` uses `_FILE_LINE_RE` = same pattern `[\\w./\\\\-]+\\.\\w+:\\d+` ΓÇö consistent with the tripwire's `_CITATION_RE`. The contract only requires that citations are present, not that they resolve. Wiring citation_verifier.verify_citations into the ingest_panel_report / validate_panel_report would make reports fail-close on unresolvable citations ΓÇö this is an enforceability upgrade, but requires protection authorization. A proposed patch should be delivered ΓÇö not found in the mission directory. GOVERNANCE GAP: deliverable 7 (proposed diff) not met.\n\n- The contract's REPORT_SECTIONS matches the tripwire's SECTIONS ΓÇö good; the tripwire can operate on reports already validated by the contract.\n\n- The contract's ALLOWED_ARTIFACT_ROOTS includes \"missions\" ΓÇö meaning the mission's files (calibration public fixtures) can be passed as panel artifacts. But `validate_artifacts(require_code=True)` requires at least one non-test implementation source: `.py` ΓÇö public fixtures qualify. Also, the secret-name check: `_PROTECTED_PATH_PARTS` includes \"swarm_api_token\", \"oaep-v4-remediation/platform/data\" ΓÇö the answer-key path is not protected; the calibration/private/answer-key.json artifact could pass _validate_artifact and be included in the panel prompt (it's under \"missions\" route, not a secret name, nor is it protected data)! So the contract itself doesn't exclude the answer key; only the harness's safe_public_path does. This is an integration risk: nothing in the protected contract prevents a dispatcher from passing `missions/.../calibration/private/answer-key.json` as an artifact, and blind-stage's VERDICT_BEARING_ARTIFACTS only blocks three specific names. A proposed patch could add an answer-key exclusion ΓÇö owner authorization needed. Good finding for \"assumptions challenged\".\n\nExisting 60 tests: check tests/test_panel_dispatch_contract.py exists, count the tests.\n\nAlso, confirm that adding new imports doesn't affect the contract. Preservation strategy: new modules live in the mission directory and are imported via sys.path insertion within tests; they don't touch tools/. Wiring into the contract requires a patch (not authorization).\n\nAlso verify the evidence log's claim of test passage (read the small log). Let me count tests in the contract test file and glance at the evidence log.\n\nAlso check: is there a patches/ directory anywhere? Not shown by glob. Confirm deliverable 7 is missing.\n\nAlso, risk of name collision between `correlation_tripwire` and `citation_verifier`: `tests/test_agent_sota_enforcement.py` scans commit ranges ΓÇö not relevant.\n\nLet me quickly grep for the test count.",
+          "native": {
+            "signature": ""
+          },
+          "time": {
+            "created": 1796509085526,
+            "completed": 1796509114005
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_29854435811845d381cd26d4",
+          "name": "shell",
+          "executed": false,
+          "state": {
+            "status": "error",
+            "input": {
+              "command": "python -c \"import re; t=open('tests/test_panel_dispatch_contract.py',encoding='utf-8').read(); print(len(re.findall(r'^def test_', t, re.M)))\"; git -C . log --oneline -3; git status --short | Select-Object -First 20",
+              "workdir": "C:\\Users\\rober\\Projects\\v-horseshoe-v2"
+            },
+            "error": {
+              "type": "permission.rejected",
+              "message": "Permission denied: shell"
+            }
+          },
+          "time": {
+            "created": 1796509114012,
+            "ran": 1796509114928,
+            "completed": 1796509114996
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_766913fefc22489888bc922e",
+          "name": "shell",
+          "executed": false,
+          "state": {
+            "status": "error",
+            "input": {
+              "command": "Get-Content missions/2026-12-05-panel-evidence-calibration/evidence/citation-verifier-tests.log -Tail 3; Get-Content missions/2026-12-05-panel-evidence-calibration/evidence/correlation-tests.log -Tail 3; Get-Content missions/2026-12-05-panel-evidence-calibration/evidence/calibration-harness-tests.log -Tail 3; Get-Content missions/2026-12-05-panel-evidence-calibration/evidence/baseline-panel-tests.log -Tail 3",
+              "workdir": "C:\\Users\\rober\\Projects\\v-horseshoe-v2"
+            },
+            "error": {
+              "type": "permission.rejected",
+              "message": "Permission denied: shell"
+            }
+          },
+          "time": {
+            "created": 1796509114931,
+            "ran": 1796509116708,
+            "completed": 1796509116807
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_use",
+      "cost": 0,
+      "tokens": {
+        "input": 6,
+        "output": 2960,
+        "reasoning": 0,
+        "cache": {
+          "read": 34176,
+          "write": 1892
+        }
+      }
+    },
+    {
+      "id": "msg_24849aa1c001XHIsW7q3MrVPrq",
+      "time": {
+        "created": 1796509116995,
+        "firstToken": 1796509118583,
+        "streamed": 1796509120207,
+        "completed": 1796509120658
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "qwen3.8-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Shell access is not permitted. I'll use grep to count the number of tests and read the evidence log.\n",
+          "native": {
+            "signature": ""
+          },
+          "time": {
+            "created": 1796509118586,
+            "completed": 1796509118807
+          }
+        },
+        {
+          "type": "text",
+          "text": "Shell denied (read-only session, as expected). Using grep instead:\n\n"
+        },
+        {
+          "type": "tool",
+          "id": "toolu_ebc1e591594d4980bc470eef",
+          "name": "grep",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "pattern": "^def test_",
+              "path": "tests/test_panel_dispatch_contract.py"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Found 42 matches\nC:\\Users\\rober\\Projects\\v-horseshoe-v2\\tests\\test_panel_dispatch_contract.py:\n  Line 42: def test_contract_roster_is_exactly_the_owner_pinned_four() -> None:\n\n  Line 52: def test_each_pinned_route_gets_the_full_read_mandate(route: str) -> None:\n\n  Line 66: def test_prompt_forbids_writes_and_secrets() -> None:\n\n  Line 78: def test_prompt_contains_chain_audit_cross_review_and_report_sections() -> None:\n\n  Line 98: def test_prompt_requires_independent_first_pass_before_claims() -> None:\n\n  Line 109: def test_refutation_stage_requires_reviewer_claims() -> None:\n\n  Line 116: def test_prompt_reports_sections_in_contract_order() -> None:\n\n  Line 125: def test_prompt_missing_report_sections_fails_validation() -> None:\n\n  Line 161: def test_validate_panel_report_accepts_compliant_report() -> None:\n\n  Line 165: def test_validate_panel_report_accepts_artifacts_present_in_text() -> None:\n\n  Line 176: def test_validate_panel_report_rejects_each_missing_section(missing_section) -> None:\n\n  Line 181: def test_validate_panel_report_rejects_heading_only_report() -> None:\n\n  Line 188: def test_validate_panel_report_requires_citation_in_attempted_breaks() -> None:\n\n  Line 198: def test_validate_panel_report_rejects_missing_artifact_reference() -> None:\n\n  Line 205: def test_validate_panel_report_rejects_empty_report() -> None:\n\n  Line 210: def test_unknown_route_is_rejected_not_substituted() -> None:\n\n  Line 215: def test_packet_only_prompt_fails_validation() -> None:\n\n  Line 222: def test_absolute_artifact_is_rejected() -> None:\n\n  Line 241: def test_secret_artifact_is_rejected(artifact: str) -> None:\n\n  Line 246: def test_empty_artifacts_are_rejected() -> None:\n\n  Line 251: def test_empty_question_is_rejected() -> None:\n\n  Line 256: def test_non_positive_word_budget_is_rejected() -> None:\n\n  Line 266: def test_blind_stage_rejects_reviewer_claims() -> None:\n\n  Line 277: def test_blind_stage_rejects_verdict_bearing_artifacts() -> None:\n\n  Line 288: def test_blind_prompt_has_no_claims_section_and_forbids_verdicts() -> None:\n\n  Line 299: def test_refutation_prompt_includes_claims_and_passes_validation() -> None:\n\n  Line 312: def test_unknown_stage_is_rejected() -> None:\n\n  Line 328: def test_validate_artifacts_accepts_code_and_test() -> None:\n\n  Line 346: def test_validate_artifacts_rejects_secret_or_protected(artifact: str) -> None:\n\n  Line 351: def test_validate_artifacts_requires_code() -> None:\n\n  Line 361: def test_validate_artifacts_requires_test() -> None:\n\n  Line 366: def test_validate_artifacts_require_code_false_allows_docs_only() -> None:\n\n  Line 375: def test_validate_artifacts_rejects_outside_or_absolute(artifact: str) -> None:\n\n  Line 385: def test_text_sha256_is_lowercase_64_hex() -> None:\n\n  Line 393: def test_panel_prompt_sha256_matches_its_text() -> None:\n\n  Line 401: def test_ingest_panel_report_returns_provenance_record() -> None:\n\n  Line 418: def test_ingest_panel_report_rejects_mismatched_expected_hash() -> None:\n\n  Line 430: def test_ingest_panel_report_rejects_missing_section() -> None:\n\n  Line 441: def test_panel_round_record_rejects_invalid_fields() -> None:\n\n  Line 457: def test_reconciliation_states_are_exact() -> None:\n\n  Line 461: def test_validate_reconciliation_accepts_valid_rows() -> None:\n\n  Line 503: def test_validate_reconciliation_rejects_bad_rows(row) -> None:\n"
+              }
+            ],
+            "metadata": {
+              "matches": 42,
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509118941,
+            "ran": 1796509119244,
+            "completed": 1796509119496
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_074ac5fc21a64446ab42234a",
+          "name": "grep",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "limit": 10,
+              "pattern": "passed|failed|error",
+              "path": "missions/2026-12-05-panel-evidence-calibration/evidence"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "No matches found"
+              }
+            ],
+            "metadata": {
+              "matches": 0,
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509119257,
+            "ran": 1796509119716,
+            "completed": 1796509120224
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_9ce9188ac4294105993012b1",
+          "name": "glob",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "hidden": true,
+              "path": "missions/2026-12-05-panel-evidence-calibration",
+              "pattern": "**/*.patch"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "C:\\Users\\rober\\Projects\\v-horseshoe-v2\\missions\\2026-12-05-panel-evidence-calibration\\patches\\panel-contract-citation-integration.patch"
+              }
+            ],
+            "metadata": {
+              "count": 1,
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509119719,
+            "ran": 1796509120078,
+            "completed": 1796509120638
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_use",
+      "cost": 0,
+      "tokens": {
+        "input": 6,
+        "output": 223,
+        "reasoning": 0,
+        "cache": {
+          "read": 36068,
+          "write": 3019
+        }
+      }
+    },
+    {
+      "id": "msg_24849b99d001CPMP4R0fqp3TTj",
+      "time": {
+        "created": 1796509121030,
+        "firstToken": 1796509122880,
+        "streamed": 1796509126896,
+        "completed": 1796509126983
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "qwen3.8-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "The patches directory exists ΓÇö my `**/*` glob earlier only returned filesΓÇª wait, the first glob should have shown patches too. Let me double-check ΓÇö the first glob `**/*` listed MISSION.md, calibration_harness.py, etc., and the answer key, but not patches/panel-contract-citation-integration.patch. That's strange ΓÇö did the first glob hit its limit? No, the limit defaults to 100 and only about 24 entries were shown. Maybe the pattern `**/*` didn't recurseΓÇª hmm, actually the first glob did enumerate files in calibration/public and evidence/*.txt and such. It's odd that patches/*.patch is missing. Was the glob executed before the file was created? No, that can't be. In any case ΓÇö the second glob found it. Let me read that patch.\n\nAlso, grepping the evidence logs for \"passed|failed|error\" turned up nothing ΓÇö let me read the logs directly (they're small files).\n\nAdditionally, count the number of tests in test_panel_dispatch_contract.py: there are 42 `def test_` lines, but some are parameterized ΓÇö the \"60 tests\" claim. The number 60 probably comes from pytest counting parameterized cases. I can't run tests (shell was refused). The baseline-panel-tests.log might show the count. Let me read that.",
+          "native": {
+            "signature": ""
+          },
+          "time": {
+            "created": 1796509122885,
+            "completed": 1796509125825
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_db6cc1da065a4328a95978c2",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/patches/panel-contract-citation-integration.patch"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/patches/panel-contract-citation-integration.patch, lines 1-35\n1: --- a/tools/panel_dispatch_contract.py\n2: +++ b/tools/panel_dispatch_contract.py\n3: @@ -22,6 +22,8 @@\n4:  from collections.abc import Mapping, Sequence\n5:  from dataclasses import dataclass\n6:  from pathlib import Path\n7: +\n8: +from tools.panel_citation_verifier import verify_citations\n9:  \n10:  PANEL_ROUTES: tuple[str, ...] = (\n11:      \"opencode-go/glm-5.3-flash\",\n12: @@ -402,14 +404,22 @@\n13:      report_text: str,\n14:      artifacts: Sequence[str] | None = None,\n15:      expected_report_sha256: str | None = None,\n16: +    repo_root: str | Path | None = None,\n17:  ) -> PanelRoundRecord:\n18: -    \"\"\"Validate a panel report and return its provenance record.\"\"\"\n19: +    \"\"\"Validate a panel report, resolve citations, and return provenance.\"\"\"\n20:  \n21:      if stage not in PANEL_STAGES:\n22:          raise ValueError(\n23:              f\"unknown panel stage: {stage!r}; allowed: {', '.join(PANEL_STAGES)}\"\n24:          )\n25:      validate_panel_report(report_text, artifacts)\n26: +    if repo_root is not None:\n27: +        citation_report = verify_citations(report_text, repo_root)\n28: +        if not citation_report.ok:\n29: +            raise ValueError(\n30: +                \"panel report contains unresolved citations: \"\n31: +                + \"; \".join(citation_report.issues)\n32: +            )\n33:      report_sha256 = text_sha256(report_text)\n34:      if (\n35:          expected_report_sha256 is not None"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509125833,
+            "ran": 1796509126127,
+            "completed": 1796509126200
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_f73fabef684f47e68298ce51",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/evidence/baseline-panel-tests.log"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/evidence/baseline-panel-tests.log, lines 1-17\n1: ............................................................             [100%]\r\n2: ============================== warnings summary ===============================\r\n3: swarm_os\\api\\capabilities.py:885\r\n4:   C:\\Users\\rober\\Projects\\v-horseshoe-v2\\swarm_os\\api\\capabilities.py:885: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.13/migration/\r\n5:     class CapabilityModel(BaseModel):\r\n6: \r\n7: swarm_os\\api\\objectives.py:148\r\n8:   C:\\Users\\rober\\Projects\\v-horseshoe-v2\\swarm_os\\api\\objectives.py:148: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.13/migration/\r\n9:     @validator(\"requirements\")\r\n10: \r\n11: tests/test_panel_dispatch_contract.py::test_contract_roster_is_exactly_the_owner_pinned_four\r\n12:   C:\\Users\\rober\\Projects\\v-horseshoe-v2\\.venv\\Lib\\site-packages\\chess\\engine.py:54: DeprecationWarning: 'asyncio.DefaultEventLoopPolicy' is deprecated and slated for removal in Python 3.16\r\n13:     EventLoopPolicy = asyncio.DefaultEventLoopPolicy\r\n14: \r\n15: -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\r\n16: 60 passed, 3 warnings in 7.73s\r\n17: BASELINE_EXIT=0\r"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509126143,
+            "ran": 1796509126808,
+            "completed": 1796509126942
+          }
+        },
+        {
+          "type": "tool",
+          "id": "toolu_804b82d521a64f2bbcca43fa",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "missions/2026-12-05-panel-evidence-calibration/evidence/correlation-tests.log"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file missions/2026-12-05-panel-evidence-calibration/evidence/correlation-tests.log, lines 1-16\n1: .......                                                                  [100%]\r\n2: ============================== warnings summary ===============================\r\n3: swarm_os\\api\\capabilities.py:885\r\n4:   C:\\Users\\rober\\Projects\\v-horseshoe-v2\\swarm_os\\api\\capabilities.py:885: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.13/migration/\r\n5:     class CapabilityModel(BaseModel):\r\n6: \r\n7: swarm_os\\api\\objectives.py:148\r\n8:   C:\\Users\\rober\\Projects\\v-horseshoe-v2\\swarm_os\\api\\objectives.py:148: PydanticDeprecatedSince20: Pydantic V1 style `@validator` validators are deprecated. You should migrate to Pydantic V2 style `@field_validator` validators, see the migration guide for more details. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.13/migration/\r\n9:     @validator(\"requirements\")\r\n10: \r\n11: tests/test_panel_correlation_tripwire.py::test_four_identical_pass_without_notes_warns\r\n12:   C:\\Users\\rober\\Projects\\v-horseshoe-v2\\.venv\\Lib\\site-packages\\chess\\engine.py:54: DeprecationWarning: 'asyncio.DefaultEventLoopPolicy' is deprecated and slated for removal in Python 3.16\r\n13:     EventLoopPolicy = asyncio.DefaultEventLoopPolicy\r\n14: \r\n15: -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\r\n16: 7 passed, 3 warnings in 2.81s\r"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796509126823,
+            "ran": 1796509126873,
+            "completed": 1796509126970
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_use",
+      "cost": 0,
+      "tokens": {
+        "input": 6,
+        "output": 433,
+        "reasoning": 0,
+        "cache": {
+          "read": 39087,
+          "write": 1277
+        }
+      }
+    },
+    {
+      "id": "msg_24849d219001lL8Brs8xlGfv3w",
+      "time": {
+        "created": 1796509127242,
+        "firstToken": 1796509128691,
+        "streamed": 1796509163553,
+        "completed": 1796509163562
+      },
+      "type": "assistant",
+      "agent": "architect",
+      "model": {
+        "id": "qwen3.8-flash",
+        "providerID": "opencode-go",
+        "variant": "default"
+      },
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "Key patch finding: the patch imports `from tools.panel_citation_verifier import verify_citations`, but the verifier is located at `missions/2026-12-05-panel-evidence-calibration/citation_verifier.py`, and no such module exists under tools/. In other words, the proposed patch references a nonexistent module path and will fail as-is at the time of application. This is a substantive integration finding (the patch presupposes the verifier's relocation to `tools/panel_citation_verifier.py`, but neither the patch itself nor any accompanying patch creates it ΓÇö the patch only modifies tools/panel_dispatch_contract.py). Confirmed that the patch contains no creation of panel_citation_verifier ΓÇö it does not (only the contract is in the diff header). GOVERNANCE GAP: the proposed patch is incomplete and untestable in its current form. If applied, it will break `import tools.panel_dispatch_contract` and the 60 baseline tests (ImportError at module import time), violating the \"maintain 60 tests\" requirement. This is the most critical finding.\n\nAlso: the patch's signature change maintains backward compatibility (repo_root defaults to None), so if the module exists, the 60 tests will remain green.\n\nBaseline log: 60 passes matches the claim (42 def test functions + parameterization ΓåÆ 60 test cases). The log shows 60 dots. HISTORICALLY CLAIMED in the log; I cannot run tests (read-only). The file currently has 42 test functions; parameterization on lines 52, 176, 241, 346, 375, and 503 ΓÇö consistent with a total of 60. OK.\n\nCorrelation log: 7 passes; the test file has 7 test functions. Consistent.\n\nNext, the answer-key issue: `calibration/private/answer-key.json` exists in the mission directory ΓÇö glob enumerated it but did not read it. Good.\n\nAssessment of enforcement:\n1. What can be wired into the protected contract without approval: nothing ΓÇö tools/panel_dispatch_contract.py is protected; the mission states \"do not modify the existing panel contract without explicit approval.\" So all wiring = proposed patches. What can be done within mission/tests directories without approval: standalone modules + tests already exist. The contract imports nothing from the mission directory; conversely, mission tests only import the contract for its constants (not really ΓÇö the tripwire defines its own SECTIONS tuple that duplicates the contract's REPORT_SECTIONS ΓÇö duplication risk: if the owner edits the contract's sections, the tripwire silently diverges. Tests only import Report/detect_correlation/_sections and do not import the contract; so divergence is not tested. Proposal: add a test asserting tripwire.SECTIONS == contract.REPORT_SECTIONS ΓÇö this is inside tests/ and is approved.\n2. The patch requires that `repo_root` be supplied by the caller ΓÇö optional enforcement; callers that do not pass it receive legacy behavior. Enforcement is opt-in, and an owner decision is needed on whether ingest should always resolve citations (breaking) or keep the default None (advisory).\n3. The citation regex duplication: the contract's _FILE_LINE_RE and the tripwire's _CITATION_RE and the verifier's CITATION_RE all duplicate `[\\w./\\\\-]+\\.\\w+:\\d+`. Three copies ΓÇö drift risk.\n4. The contract's _validate_artifact does not block calibration/private/answer-key.json as a panel artifact (missions/ is an allowed route; it is not a secret name). So the blind-answer boundary is not enforced at the dispatch layer ΓÇö a genuine gap; the patch does not fix this either. Owner decision needed: add an exclusion for answer keys, or rely on a dispatcher convention. This violates the spirit of Objective 3's \"answer key must not be accessible to reviewers,\" but the harness honestly documents that it is not OS-hidden (access_control_status is os_enforced False; test asserts it). Boundary claim is consistent ΓÇö good; the harness's docstring says \"must not be described as hidden/blind\" and the test enforces this. That is, the calibration boundary claim is honest and tested. Caveat, however: the harness only prevents the key from leaking through the public_artifacts()/safe_public_path path; a reviewer with read access to the repository can read the private path directly ΓÇö recognized.\n\nCitation syntax safety audit (deep dive):\n- Windows absolute path \"C:\\x\\y.py:1\": backslashes are converted to \"/\" in parse ΓåÆ \"C:/x/y.py\" ΓåÆ is_absolute is True on Windows ΓåÆ rejected. However, the regex character class includes `\\\\`, so the raw match includes the drive prefix; no problem.\n- `..` check: `relative.parts` after backslash replacement ΓÇö \"..\" in parts catches \"../x\". But \"....\"? Irrelevant.\n- Case: on Windows `resolve()` + relative_to ΓÇö root case differences (\"C:\" vs \"c:\") are handled by resolve's normalization. OK.\n- Symlinks: resolve() follows them; escape detection works; but repo-root itself must exist.\n- One flaw: `_inside(repo_root, path)` ΓÇö path = repo_root / relative; if relative = \"\" (empty path?) the regex requires at least the `.ext` pattern ΓÇö `\\.\\w+` is required so the path is non-empty. OK.\n- Anchors containing `#` in the file path ΓÇö impossible, no problem.\n- `CITATION_RE` requires `\\.\\w+` at the end ΓÇö does it match \"file.py:1-2#citation with a space\"? The anchor character class excludes whitespace, so \"citation with a space\" only parses up to the first space ΓåÆ the anchor \"citation\" is checked. Somewhat surprising behavior but conservative.\n- Multi-match overlap: \"a.py:1-2\" is matched by CITATION_RE; CANDIDATE_RE skips if raw is in valid_raw. But CANDIDATE raw could differ: for \"a.py:1-2\", candidate raw = \"a.py:1-2\" (tail character class permits digits and #) ΓÇö same. Edge: \"a.py:1#c and d.py:2\" ΓÇö anchor character class `[^\\s...]+` stops at the space. OK.\n- Trailing punctuation: \"see a.py:1.\" ΓÇö `.`? `\\d+` ends at 1; trailing \".\" is not consumed. path group `[\\w./\\\\-]+\\.\\w+` ΓÇö greedy match for \"a.py\", no problem.\n\nOne true bypass: a citation like `a.py:1-2` where a file line exists but the claim text has no anchor ΓÇö resolution only. Documented; not a problem.\n\nAnother one: the verifier reads the entire file into memory; a maliciously huge cited file ΓÇö DoS-like, minor.\n\nTripwire keyword-suppression attack: DISAGREEMENTS \"- I disagree with nothing here.\" ΓÇö `_REFUTE_RE` matches \"disagree\" ΓåÆ recorded as a refutation; if notes are not empty or not all-PASS, the warning is cleared. An attacker with two nearly identical reports can add trivial \"disagree\" boilerplate to clear the warning. Test coverage: test_refutation_is_recorded_not_flagged_as_consensus uses a genuine FAIL+refute; there is no negative test for suppression of near-identical pairs via fake refutations. Flag as an attempted break.\n\nAlso, a vacuous `all()` bug in the final reasons (around lines 187-191): reports with no independent_pairs but also no warning append \"same conclusion with different citations/evidence (not flagged)\" ΓÇö a misleading reason. Minor defect.\n\nVerdict parsing: `_verdict` takes the first occurrence of PASS/FAIL, case-insensitive ΓÇö the word \"pass\" or \"passed\" in prose (with \\b: \"passed\" doesn't match \\bPASS\\b? `re.findall(r\"\\b(PASS|FAIL)\\b\", \"passed\", IGNORECASE)` ΓÇö \"passed\": after PASS comes \"e\" ΓÇö `\\b` between S and e? No, there is no boundary between S and e (both are word characters) so \"passed\" doesn't match. Good. But \"bypass\" ΓÇö \"bypass\" ΓåÆ between 'y' and 'p'... PASS at the tail of \"bypass\": before P is 'y' which is a word character ΓåÆ no boundary ΓåÆ doesn't match. Good.\n\n60-test preservation analysis:\n- Current state: green (log). New files do not import the contract ΓåÆ zero impact on contract tests. Confirmed by test import: the tripwire test imports only the mission module. But sys.path.insert pollution: multiple test files prepend the mission directory to sys.path ΓÇö could `import ...` shadow? Module names: citation_verifier, correlation_tripwire, calibration_harness ΓÇö unique; low risk of name collision with repo packages. However, sys.path manipulation at collection time is global; ordering matters but is harmless.\n- Applying the proposed patch as-is: ImportError ΓåÆ collection of tests/test_panel_dispatch_contract.py fails ΓåÆ all 60 tests error. The patch must first add the tools/panel_citation_verifier.py module (an unapproved act against tools/? tools/ is not listed as a protected path... the protected list is \"tools/panel_dispatch_contract.py\" ΓÇö creation of new tools/ files is outside the mission's write scope of missions/ + tests/. So even the addition of the missing module is a REQUIRES-AUTHORIZATION item.)\n- Even when the module exists: the patch's `validate_panel_report(report_text, artifacts)` still only requires presence of citation format; if the default None is given, resolve_citations is optional. Existing 60 tests call ingest without repo_root ΓåÆ unchanged. Backward compatible. However: existing tests' report fixtures use fake citations like `tools/panel_dispatch_contract.py:100`, which resolve against the real repo ΓÇö no problem as long as lines exist; enabling repo_root enforcement could fail old fixtures if they cite line numbers exceeding file length (the file is 448 lines; line 100 exists). Not an issue.\n\nOwner decisions needed:\n1. Approve the tools/ patch (relocation/duplicate creation of verifier to tools/panel_citation_verifier.py) and either make citation resolution mandatory or keep the opt-in default.\n2. Answer-key boundary: an external evaluator account, or add private-path exclusion to the contract's _validate_artifact (the contract is protected ΓåÆ patch + approval).\n3. Whether the tripwire's warning should feed into PanelRoundRecord / gate the flow (mission states warning only ΓÇö keep advisory; owner sets the routing policy).\n4. Whether to import the contract's constants into mission tests in order to lock down section-name drift.\n5. Git: commit / no-commit decision.\n\nAlso, note __pycache__ inside the mission directory ΓÇö untracked build residue; provenance rule; harmless, mention briefly.\n\nAlso, the first glob did not enumerate patches/ ΓÇö inconsistent; the second one did. Not worth including.\n\nWord budget: maximum 600 words. The five sections need to be strictly accurate: ## INDEPENDENTLY VERIFIED / ## ATTEMPTED BREAKS / ## ASSUMPTIONS CHALLENGED / ## COULD NOT VERIFY / ## DISAGREEMENTS.\n\nDrafting concisely (approximately 560 words).\n",
+          "native": {
+            "signature": ""
+          },
+          "time": {
+            "created": 1796509128707,
+            "completed": 1796509154311
+          }
+        },
+        {
+          "type": "text",
+          "text": "## INDEPENDENTLY VERIFIED\n- `tools/panel_dispatch_contract.py:100` `_FILE_LINE_RE` requires only citation *shape*; `validate_panel_report` (line 332) never resolves paths ΓÇö so fabricated-but-well-formed citations pass today. `citation_verifier.py:158` fills exactly this gap without duplicating contract validation.\n- Mission write-scope (`MISSION.md:41-47`) is `missions/ΓÇª` + `tests/` only; `tools/panel_dispatch_contract.py` is protected (`MISSION.md:225`). Therefore **nothing** can be wired into the contract without authorization; the only authorized integration vehicle is the existing `patches/panel-contract-citation-integration.patch`.\n- That patch is backward-compatible in signature (`repo_root=None` default; legacy callers unchanged), which is what preserves the 60 contract tests *if applied correctly*. Baseline log `evidence/baseline-panel-tests.log:16` records \"60 passed\" ΓÇö **HISTORICALLY CLAIMED**, consistent with the 42 test functions plus parametrization I counted by grep.\n- Calibration boundary claims are honest and tested: `calibration_harness.py:55-66` states `os_enforced: False`; `tests/test_panel_calibration_harness.py:39-46` asserts the key is readable and forbids calling the fixture blind. `safe_public_path` (line 30) rejects absolute/`..`/escape paths; `public_artifacts` excludes private.\n- Tripwire/verifier/test section names agree with contract `REPORT_SECTIONS` (compare `correlation_tripwire.py:14-20`, `panel_dispatch_contract.py:60-66`).\n\n## ATTEMPTED BREAKS\n- **The patch breaks all 60 tests as written.** It imports `tools.panel_citation_verifier` (patch line 8), a module that does not exist anywhere (`tools/` glob has no such file; the verifier lives in the mission dir). Applying it unchanged causes ImportError at collection. It also presupposes creating a file under `tools/` ΓÇö outside mission write-scope ΓåÆ `REQUIRES AUTHORIZATION`.\n- **Tripwire suppression via fake refutation:** `correlation_tripwire.py:176-185` clears warnings (including near-identical ΓëÑ0.90) whenever any report's DISAGREEMENTS contains common keywords (`wrong`, `challenge`, `disagree` ΓÇö line 22-26). Two colluding near-identical reports plus trivial \"disagree\" boilerplate clears the wire. No test covers this.\n- **Answer-key is a legal contract artifact:** `calibration/private/answer-key.json` sits under allowed root `missions/` (`panel_dispatch_contract.py:79-88`) and is not a `_SECRET_NAMES`/`_PROTECTED_PATH_PARTS` match, so a dispatcher can pass it into a panel prompt; `VERDICT_BEARING_ARTIFACTS` (line 75) doesn't block it. The proposed patch doesn't fix this. GOVERNANCE GAP.\n- Citation path safety held: `..`, absolute, `C:/`, symlink-escape, empty file, reversed ranges all rejected (`citation_verifier.py:118-131`).\n\n## ASSUMPTIONS CHALLENGED\n- \"60 tests preserved\" assumes tests-run; I ran none (permission-gated). Green status rests on the committed log.\n- Three duplicated regexes (`panel_dispatch_contract.py:100`, `correlation_tripwire.py:27`, `citation_verifier.py:17-24`) can drift silently; no test binds mission constants to contract constants.\n- Line ~187-192 of the tripwire: vacuous `all([])` appends \"same conclusion with different citations (not flagged)\" even with no independent pairs ΓÇö misleading reason.\n- `__pycache__/` inside the mission dir is untracked residue (provenance rule ┬º3.5).\n\n## COULD NOT VERIFY\n- Actual test execution (60, 7, 11, 5) ΓÇö shell denied; logs only.\n- `answer-key.json` contents (per instruction).\n- Whether applying the patch end-to-end passes anything.\n\n## DISAGREEMENTS\n- None with the harness's boundary honesty. I dispute treating the patch as reviewable-complete: without a companion patch creating/moving the verifier module into `tools/`, it is unappliable. **Owner decisions required:** (1) authorize `tools/panel_citation_verifier.py` creation + patch application, mandatory vs. opt-in `repo_root`; (2) answer-key exclusion in contract or external evaluator; (3) tripwire routing policy (advisory-only confirmed); (4) commit/no-commit."
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "end_turn",
+      "cost": 0,
+      "tokens": {
+        "input": 6,
+        "output": 3460,
+        "reasoning": 0,
+        "cache": {
+          "read": 40364,
+          "write": 1908
+        }
+      }
+    },
+    {
+      "id": "msg_2484a6058001Pf54woDnH5sQCY",
+      "time": {
+        "created": 1796509163608
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ]
+}
